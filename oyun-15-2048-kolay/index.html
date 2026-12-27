@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 (Kolay Sürüm), Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background-color:var(--paper);
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(rgba(61,220,151,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(61,220,151,.09) 1px,transparent 1px);
+    background-size:24px 24px,24px 24px,120px 120px,120px 120px;
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    min-height:100vh;
+  }
+  a,button{transition:color .12s ease,background-color .12s ease,border-color .12s ease}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;font-size:.82rem}
+  .topbar a{color:var(--accent);text-decoration:none}
+  .topbar a:hover{color:var(--accent-deep);text-decoration:underline}
+  .crumb{color:var(--muted);text-align:right}
+  .cat{color:var(--accent);margin-left:10px;font-size:.75rem}
+
+  .col{max-width:760px;margin:0 auto;padding:30px 20px 10px}
+  h1{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+  .lead{color:var(--muted);font-size:.97rem;line-height:1.6;margin-bottom:16px}
+
+  .howto{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:24px}
+  .howto-tag{display:block;font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;font-size:.72rem;color:var(--accent);margin-bottom:6px}
+  .howto p{font-size:.9rem;line-height:1.65}
+  .howto b{color:var(--accent-deep)}
+
+  .monitor{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .monitor-bar{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 9px;font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;font-size:.74rem;color:var(--muted)}
+  .led{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+  .screen{background:var(--screen);border-radius:8px;padding:12px;color:var(--screen-text)}
+
+  .foot{max-width:760px;margin:0 auto;padding:18px 20px 30px;font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;font-size:.78rem;color:var(--muted);text-align:center}
+  .foot a{color:var(--accent);text-decoration:none}
+  .foot a:hover{text-decoration:underline}
+  .note{font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;font-size:.78rem;color:var(--muted);margin-top:14px;text-align:center}
+
+  .hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .scores{display:flex;gap:10px}
+  .scorebox{background:#1b2530;border:1px solid var(--screen-line);border-radius:10px;padding:8px 14px;text-align:center;min-width:86px}
+  .scorebox .lbl{font-size:.7rem;color:var(--screen-muted);display:block;font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace}
+  .scorebox .val{font-size:1.15rem;font-weight:800;color:var(--screen-accent);font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace}
+  .btn{background:var(--screen-accent);color:#08271d;border:1px solid var(--screen-accent);border-radius:10px;padding:10px 18px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace}
+  .btn:hover{background:#5ce8ab}
+  .btn-ghost{background:transparent;color:var(--screen-text);border:1px solid var(--screen-line);border-radius:10px;padding:10px 18px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace}
+  .btn-ghost:hover{border-color:var(--screen-accent);color:var(--screen-accent)}
+
+  #board{position:relative;background:#101820;border:1px solid var(--screen-line);border-radius:10px;padding:10px;touch-action:none}
+  #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .cell{aspect-ratio:1/1;background:#1b2530;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(1.1rem,6vw,1.9rem);font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;color:var(--screen-text)}
+  #overlay{position:absolute;inset:0;background:rgba(16,24,32,.9);border-radius:10px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+  #overlay.show{display:flex}
+  #overlay h2{color:var(--screen-accent);font-size:1.4rem}
+  #overlay p{color:var(--screen-text);line-height:1.5;font-size:.95rem}
+  .overlay-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="../index.html">← katalog</a>
+  <span class="crumb">oyun 15, 2048 (Kolay Sürüm)<span class="cat">klasik</span></span>
+</header>
+
+<main class="col">
+  <h1>2048 (Kolay Sürüm)</h1>
+  <p class="lead">Aynı sayıları birleştir, 2048'e ulaş. Kolay sürüm: bol bol deneme şansı, 4x4 tahta.</p>
+
+  <section class="howto">
+    <span class="howto-tag">nasıl oynanır</span>
+    <p><b>← ↑ ↓ →</b> ok tuşlarıyla ya da tahtada <b>parmağını kaydırarak</b> kutuları kaydır. Aynı sayılar çarpınca birleşir, 2+2=4, 4+4=8. Her hamlede yeni bir kutu gelir, tahta dolup birleşme kalmazsa oyun biter. En iyi skorun sayfa açıkken saklanır.</p>
+  </section>
+
+  <section class="monitor" aria-label="oyun ekranı">
+    <div class="monitor-bar"><span>ekran 15</span><span class="led" aria-hidden="true"></span></div>
+    <div class="screen">
+      <div class="hud">
+        <div class="scores">
+          <div class="scorebox"><span class="lbl">skor</span><span class="val" id="score">0</span></div>
+          <div class="scorebox"><span class="lbl">en iyi</span><span class="val" id="best">0</span></div>
+        </div>
+        <button class="btn" id="newBtn" type="button">Yeni oyun</button>
+      </div>
+      <div id="board">
+        <div id="grid" aria-label="2048 tahtası"></div>
+        <div id="overlay">
+          <h2 id="ovTitle"></h2>
+          <p id="ovText"></p>
+          <div class="overlay-btns">
+            <button class="btn" id="ovBtn" type="button">Yeni oyun</button>
+            <button class="btn-ghost" id="continueBtn" type="button" style="display:none">Devam et</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="note">klavye: ok tuşları veya W A S D, mobilde parmağını kaydır</p>
+</main>
+
+<footer class="foot"><a href="../index.html">← katalog</a>, oyun 15</footer>
+
+<script>
+(function(){
+  "use strict";
+  var gridEl = document.getElementById("grid");
+  var scoreEl = document.getElementById("score");
+  var bestEl = document.getElementById("best");
+  var overlay = document.getElementById("overlay");
+  var ovTitle = document.getElementById("ovTitle");
+  var ovText = document.getElementById("ovText");
+  var ovBtn = document.getElementById("ovBtn");
+  var continueBtn = document.getElementById("continueBtn");
+
+  var N = 4;
+  var grid = [];
+  var score = 0;
+  var best = 0; // sayfa içi değişken (kalıcı değil)
+  var over = false;
+  var won = false; // 2048'e ulaşıldı mı (devam edilebilir)
+  var justMoved = [];
+
+  var COLORS = {
+    2:    ["#1b2530", "#8fa0aa"],
+    4:    ["#2a3540", "#dfe7e3"],
+    8:    ["#14503e", "#dfe7e3"],
+    16:   ["#1b6b52", "#dfe7e3"],
+    32:   ["#22856a", "#08271d"],
+    64:   ["#2ba37f", "#08271d"],
+    128:  ["#3ddc97", "#08271d"],
+    256:  ["#7ce7b8", "#08271d"],
+    512:  ["#f0a202", "#08271d"],
+    1024: ["#f4b53f", "#08271d"],
+    2048: ["#f8c96a", "#08271d"],
+    4096: ["#dfe7e3", "#08271d"],
+    8192: ["#ffffff", "#08271d"]
+  };
+
+  // DOM hücrelerini bir kez kur
+  var cellEls = [];
+  for (var i = 0; i < N * N; i++){
+    var d = document.createElement("div");
+    d.className = "cell";
+    gridEl.appendChild(d);
+    cellEls.push(d);
+  }
+
+  function emptyCells(){
+    var out = [];
+    for (var y = 0; y < N; y++)
+      for (var x = 0; x < N; x++)
+        if (grid[y][x] === 0) out.push([x, y]);
+    return out;
+  }
+
+  function spawn(){
+    var e = emptyCells();
+    if (!e.length) return;
+    var pick = e[Math.floor(Math.random() * e.length)];
+    grid[pick[1]][pick[0]] = Math.random() < 0.9 ? 2 : 4;
+  }
+
+  function newGame(){
+    grid = [];
+    for (var y = 0; y < N; y++){
+      grid.push([0,0,0,0]);
+    }
+    score = 0; over = false; won = false;
+    overlay.classList.remove("show");
+    continueBtn.style.display = "none";
+    spawn(); spawn();
+    render();
+  }
+
+  // direction: "left" | "right" | "up" | "down"
+  // bir satırı (değerler soldan sağa) kaydırır; merge puanını döndürür
+  function slideLine(line){
+    var vals = line.filter(function(v){ return v !== 0; });
+    var gained = 0;
+    var out = [];
+    for (var i = 0; i < vals.length; i++){
+      if (i + 1 < vals.length && vals[i] === vals[i+1]){
+        var merged = vals[i] * 2;
+        out.push(merged);
+        gained += merged;
+        i++;
+      } else {
+        out.push(vals[i]);
+      }
+    }
+    while (out.length < N) out.push(0);
+    return { line: out, gained: gained };
+  }
+
+  function getLine(dir, i){
+    var vals = [];
+    for (var j = 0; j < N; j++){
+      if (dir === "left") vals.push(grid[i][j]);
+      else if (dir === "right") vals.push(grid[i][N-1-j]);
+      else if (dir === "up") vals.push(grid[j][i]);
+      else vals.push(grid[N-1-j][i]);
+    }
+    return vals;
+  }
+
+  function move(dir){
+    if (over) return;
+    var changed = false, totalGain = 0;
+    var newGrid = grid.map(function(row){ return row.slice(); });
+
+    for (var i = 0; i < N; i++){
+      var res = slideLine(getLine(dir, i));
+      totalGain += res.gained;
+      // karşılaştır
+      var old = getLine(dir, i);
+      for (var j = 0; j < N; j++){
+        if (old[j] !== res.line[j]) changed = true;
+      }
+      // yeni hali yaz
+      for (var j2 = 0; j2 < N; j2++){
+        if (dir === "left") newGrid[i][j2] = res.line[j2];
+        else if (dir === "right") newGrid[i][N-1-j2] = res.line[j2];
+        else if (dir === "up") newGrid[j2][i] = res.line[j2];
+        else newGrid[N-1-j2][i] = res.line[j2];
+      }
+    }
+
+    if (!changed) return;
+    grid = newGrid;
+    score += totalGain;
+    if (score > best) best = score;
+    spawn();
+
+    // 2048 kontrolü
+    var has2048 = false;
+    for (var y = 0; y < N && !has2048; y++)
+      for (var x = 0; x < N; x++)
+        if (grid[y][x] >= 2048) has2048 = true;
+    if (has2048 && !won){
+      won = true;
+      showOverlay("2048'e Ulaştın!", "Tebrikler. İstersen devam edip daha yüksek sayılara ulaşabilirsin.", true);
+    } else if (!canMove()){
+      over = true;
+      showOverlay("Oyun Bitti", "Skor: " + score + ", en iyi: " + best, false);
+    }
+    render(true);
+  }
+
+  function canMove(){
+    if (emptyCells().length) return true;
+    for (var y = 0; y < N; y++){
+      for (var x = 0; x < N; x++){
+        var v = grid[y][x];
+        if (x + 1 < N && grid[y][x+1] === v) return true;
+        if (y + 1 < N && grid[y+1][x] === v) return true;
+      }
+    }
+    return false;
+  }
+
+  function showOverlay(title, text, canContinue){
+    ovTitle.textContent = title;
+    ovText.textContent = text;
+    continueBtn.style.display = canContinue ? "" : "none";
+    overlay.classList.add("show");
+  }
+
+  function render(animate){
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(best);
+    for (var y = 0; y < N; y++){
+      for (var x = 0; x < N; x++){
+        var v = grid[y][x];
+        var el = cellEls[y * N + x];
+        el.textContent = v === 0 ? "" : String(v);
+        if (v === 0){
+          el.style.background = "#1b2530";
+          el.style.color = "#8fa0aa";
+        } else {
+          var c = COLORS[v] || ["#ffffff", "#08271d"];
+          el.style.background = c[0];
+          el.style.color = c[1];
+        }
+        if (animate){
+          el.classList.remove("pop");
+          void el.offsetWidth; // animasyon sınıfını tazele (hareket kapalı)
+          el.classList.add("pop");
+        }
+      }
+    }
+  }
+
+  // klavye
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "ArrowLeft" || k === "a" || k === "A"){ e.preventDefault(); move("left"); }
+    else if (k === "ArrowRight" || k === "d" || k === "D"){ e.preventDefault(); move("right"); }
+    else if (k === "ArrowUp" || k === "w" || k === "W"){ e.preventDefault(); move("up"); }
+    else if (k === "ArrowDown" || k === "s" || k === "S"){ e.preventDefault(); move("down"); }
+  });
+
+  // dokunmatik kaydırma
+  var board = document.getElementById("board");
+  var tx = 0, ty = 0;
+  board.addEventListener("touchstart", function(e){
+    if (e.touches.length){ tx = e.touches[0].clientX; ty = e.touches[0].clientY; }
+  }, { passive: true });
+  board.addEventListener("touchend", function(e){
+    if (!e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
+    else move(dy > 0 ? "down" : "up");
+  }, { passive: true });
+
+  document.getElementById("newBtn").addEventListener("click", newGame);
+  ovBtn.addEventListener("click", newGame);
+  continueBtn.addEventListener("click", function(){ overlay.classList.remove("show"); });
+
+  newGame();
+})();
+</script>
+</body>
+</html>

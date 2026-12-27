@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sıralama Görselleştirme | Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:var(--ink); font-family:var(--sans); min-height:100vh;
+  }
+  .topbar{border-bottom:1px solid var(--line);}
+  .topbar-in{max-width:760px; margin:0 auto; padding:12px 20px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-family:var(--mono); font-size:12.5px;}
+  .topbar a{color:var(--accent); text-decoration:none;}
+  .topbar a:hover{text-decoration:underline;}
+  .topbar .meta{color:var(--muted);}
+  .topbar .cat{border-left:1px solid var(--line); margin-left:8px; padding-left:8px;}
+  .wrap{max-width:760px; margin:0 auto; padding:28px 20px 48px;}
+  h1{font-size:1.7rem; font-weight:800; letter-spacing:-0.02em; color:var(--ink); margin-bottom:6px;}
+  .lead{color:var(--muted); font-size:15px; line-height:1.55; margin-bottom:18px;}
+  .howto{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:22px;}
+  .howto-label{display:block; font-family:var(--mono); font-size:11.5px; color:var(--accent); margin-bottom:6px;}
+  .howto p{font-size:13.5px; color:var(--ink); line-height:1.6;}
+  .monitor{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px;}
+  .monitor-top{display:flex; justify-content:space-between; align-items:center; padding:2px 6px 10px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .led{width:6px; height:6px; border-radius:50%; background:var(--accent);}
+  .screen{background:var(--screen); border-radius:8px; padding:12px; color:var(--screen-text); font-family:var(--mono);}
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .screen :focus-visible{outline-color:var(--screen-accent);}
+  .pagefoot{border-top:1px solid var(--line); margin-top:28px; padding-top:14px; font-family:var(--mono); font-size:12.5px;}
+  .pagefoot a{color:var(--muted); text-decoration:none;}
+  .pagefoot a:hover{color:var(--accent);}
+  .hidden{display:none !important;}
+  .sbtn{
+    font-family:var(--mono); font-size:12.5px; font-weight:700;
+    border-radius:10px; padding:10px 14px; cursor:pointer;
+    background:transparent; border:1px solid var(--screen-line); color:var(--screen-text);
+    transition:border-color .12s, color .12s, background-color .12s;
+  }
+  .sbtn:hover{border-color:var(--screen-accent); color:var(--screen-accent);}
+  .sbtn.primary{background:var(--screen-accent); border-color:var(--screen-accent); color:#08271d;}
+  .sbtn.primary:hover{filter:brightness(1.08);}
+  .sbtn.sel{border-color:var(--screen-accent); color:var(--screen-accent); background:rgba(61,220,151,.08);}
+  .controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px;}
+  .speeds{display:flex; gap:6px; align-items:center; color:var(--screen-muted); font-size:12px; margin-left:auto;}
+  .bars{display:flex; align-items:flex-end; gap:8px; height:230px; padding:26px 4px 0;}
+  .bar{
+    flex:1; position:relative; min-height:10px; background:var(--screen-line);
+    border-radius:4px 4px 2px 2px; transition:height .15s, background-color .15s;
+  }
+  .bar span{position:absolute; top:-20px; left:-4px; right:-4px; text-align:center; font-size:12px; color:var(--screen-muted); font-weight:700;}
+  .bar.active{background:var(--screen-amber);}
+  .bar.sorted{background:var(--screen-accent);}
+  .bar.key{background:var(--screen-text);}
+  .bar.hole{background:transparent; border:1px dashed var(--screen-line); min-height:10px;}
+  .counters{display:flex; gap:20px; justify-content:center; margin:12px 0 10px; color:var(--screen-muted); font-size:12.5px;}
+  .counters strong{color:var(--screen-accent); font-size:14px;}
+  .narr{
+    min-height:44px; text-align:center; border:1px solid var(--screen-line); border-radius:10px;
+    padding:10px; margin-bottom:12px; font-size:12.5px; line-height:1.5; color:var(--screen-text);
+  }
+  .chips{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:14px;}
+  .chip{border:1px solid var(--screen-line); border-radius:8px; padding:5px 10px; font-size:11.5px; color:var(--screen-muted);}
+  .alg-btns{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding-bottom:6px;}
+  .quiz{border-top:1px solid var(--screen-line); margin-top:14px; padding-top:14px;}
+  h2{font-size:15px; color:var(--screen-text); margin-bottom:6px;}
+  .qdesc{color:var(--screen-muted); margin-bottom:12px; font-size:12px; line-height:1.6;}
+  .quiz-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .quiz-box{
+    margin-top:12px; border:1px solid var(--screen-line); border-radius:10px;
+    padding:12px; font-size:12px; line-height:1.7;
+  }
+  .qgood{color:var(--screen-accent); font-weight:800;}
+  .qbad{color:var(--screen-amber); font-weight:800;}
+  .qnote{color:var(--screen-muted);}
+  .quiz-score{margin-top:10px; color:var(--screen-muted); font-size:12px;}
+  .note{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:22px;}
+  .note h2{font-size:15px; color:var(--ink); margin-bottom:8px; font-family:var(--sans);}
+  .note p{font-size:13px; color:var(--muted); line-height:1.65;}
+  .note b{color:var(--ink);}
+  @media (max-width:480px){
+    .bars{height:180px; gap:5px;}
+    .speeds{margin-left:0;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *, *::before, *::after{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a href="../index.html">← katalog</a>
+    <span class="meta">oyun 18 · sıralama görselleştirme <span class="cat">eğitici</span></span>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Sıralama Görselleştirme</h1>
+  <p class="lead">Sıralama algoritmalarının çubukları nasıl dizerizini adım adım izle.</p>
+  <div class="howto">
+    <span class="howto-label">nasıl oynanır</span>
+    <p>Önce tahmin kutusundan bu veriyi en az işlemle hangi algoritmanın sıraladığını seç. Sonra algoritmaları tek tek veya Hepsini Sırala ile çalıştır. Sarı barlar karşılaştırmayı, açık renkli bar anahtar veya aday elemanı, yeşil barlar sıraya yerleşen elemanları gösterir. Karşılaştırma ve taşınma sayıları canlı sayılır, en az toplam işlemi yapan turu kazanır. Yeni Veri yeni bir tur açar.</p>
+  </div>
+
+  <div class="monitor">
+    <div class="monitor-top">
+      <span>ekran 18</span>
+      <span class="led" aria-hidden="true"></span>
+    </div>
+    <div class="screen">
+      <div class="controls">
+        <button class="sbtn" id="newBtn" type="button">Yeni Veri</button>
+        <button class="sbtn primary" id="playBtn" type="button">Oynat</button>
+        <button class="sbtn" id="allBtn" type="button">Hepsini Sırala</button>
+        <div class="speeds">
+          <span>Hız:</span>
+          <button class="sbtn speed-btn" data-ms="420" type="button">yavaş</button>
+          <button class="sbtn speed-btn sel" data-ms="220" type="button">normal</button>
+          <button class="sbtn speed-btn" data-ms="90" type="button">hızlı</button>
+        </div>
+      </div>
+      <div class="bars" id="bars" aria-label="Sıralama barları"></div>
+      <div class="counters">
+        <div>Karşılaştırma: <strong id="comp">0</strong></div>
+        <div>Taşınma: <strong id="move">0</strong></div>
+      </div>
+      <div class="narr" id="narr" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <div class="alg-btns">
+        <button class="sbtn alg" data-alg="bubble" type="button">Kabarcık</button>
+        <button class="sbtn alg" data-alg="insertion" type="button">Ekleme</button>
+        <button class="sbtn alg" data-alg="selection" type="button">Seçim</button>
+      </div>
+
+      <div class="quiz">
+        <h2>Tahmin Zamanı</h2>
+        <p class="qdesc">Sence bu veriye bakınca en az toplam işlemi (karşılaştırma artı taşınma) hangisi yapar? Tahminini seç, sonra algoritmaları çalıştırıp doğrula.</p>
+        <div class="quiz-row">
+          <button class="sbtn quiz-btn" data-alg="bubble" type="button">Kabarcık</button>
+          <button class="sbtn quiz-btn" data-alg="insertion" type="button">Ekleme</button>
+          <button class="sbtn quiz-btn" data-alg="selection" type="button">Seçim</button>
+        </div>
+        <div class="quiz-box hidden" id="quizBox"></div>
+        <div class="quiz-score" id="quizScore">İsabet: 0/0</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="note">
+    <h2>Biliyor muydun?</h2>
+    <p>Üç algoritma da kötü durumda <b>O(n²)</b> karmaşıklığındadır ama pratikte davranışları farklıdır: <b>Ekleme sıralaması</b> veri neredeyse sıralıysa çok hızlıdır (pratikte O(n)'e yaklaşır). <b>Kabarcık</b> her geçiste en büyük elemanı sona taşır; veri zaten sıralıysa neredeyse hiç çalışmaz. <b>Seçim</b> en az takas yapar ama yine de çok karşılaştırma eder. Eleman sayısı 8 değil 1000 olsun, bu fark devasa olur, bilişim dünyasında algoritma seçimi tam da bu yüzden önemli!</p>
+  </section>
+
+  <footer class="pagefoot">
+    <a href="../index.html">← katalog · oyun 18</a>
+  </footer>
+</main>
+<script>
+"use strict";
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var barsEl=$("bars"), narrEl=$("narr"), compEl=$("comp"), moveEl=$("move");
+  var playBtn=$("playBtn"), newBtn=$("newBtn"), allBtn=$("allBtn");
+  var chipWrap=$("chips"), quizBox=$("quizBox"), quizScoreEl=$("quizScore");
+  var quizBtns=Array.prototype.slice.call(document.querySelectorAll(".quiz-btn"));
+  var speedBtns=Array.prototype.slice.call(document.querySelectorAll(".speed-btn"));
+  var algBtns=Array.prototype.slice.call(document.querySelectorAll(".alg"));
+
+  var N=8;
+  var ALGS={
+    bubble:{name:"Kabarcık Sıralama", gen:bubbleSteps},
+    insertion:{name:"Ekleme Sıralama", gen:insertionSteps},
+    selection:{name:"Seçim Sıralama", gen:selectionSteps}
+  };
+  var ORDER=["bubble","insertion","selection"];
+
+  var data=[], display=[], sortedSet={}, hl={i:-1,j:-1}, keyIdx=-1;
+  var run=null, playing=false, playTimer=null, speed=220, queue=[];
+  var results={}, prediction=null, quizDone=false, quizScore=0, quizTotal=0;
+
+  function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+  function narr(t){ narrEl.textContent=t; }
+
+  /* ---------- algoritma adım üreticileri ---------- */
+  function bubbleSteps(src){
+    var a=src.slice(), steps=[], comps=0, moves=0, n=a.length, i, j;
+    for(i=0;i<n-1;i++){
+      for(j=0;j<n-1-i;j++){
+        comps++;
+        steps.push({t:"cmp",i:j,j:j+1,msg:"Karşılaştır: "+a[j]+" ile "+a[j+1]});
+        if(a[j]>a[j+1]){
+          var x=a[j], y=a[j+1];
+          a[j]=y; a[j+1]=x; moves++;
+          steps.push({t:"swap",i:j,j:j+1,msg:y+" > "+x+" → yer değişiyor"});
+        }
+      }
+      steps.push({t:"sorted",idx:n-1-i,msg:(n-1-i)+". sıradaki sabitlendi (en büyüğü yerinde)"});
+    }
+    steps.push({t:"sorted",idx:0,msg:"Dizi tamamen sıralandı!"});
+    steps.push({t:"done"});
+    return {steps:steps, comps:comps, moves:moves};
+  }
+
+  function selectionSteps(src){
+    var a=src.slice(), steps=[], comps=0, moves=0, n=a.length, i, j;
+    for(i=0;i<n-1;i++){
+      var min=i;
+      steps.push({t:"min",idx:i,msg:"En küçük aranıyor, şimdiki aday: "+a[i]});
+      for(j=i+1;j<n;j++){
+        comps++;
+        steps.push({t:"cmp",i:j,j:min,msg:"Karşılaştır: "+a[j]+" < "+a[min]+" mı?"});
+        if(a[j]<a[min]){ min=j; steps.push({t:"min",idx:min,msg:"Yeni en küçük bulundu: "+a[min]}); }
+      }
+      if(min!==i){
+        var x=a[i]; a[i]=a[min]; a[min]=x; moves++;
+        steps.push({t:"swap",i:i,j:min,msg:"En küçük ("+a[i]+") en öne taşındı"});
+      }
+      steps.push({t:"sorted",idx:i,msg:(i+1)+". sıradaki sabitlendi"});
+    }
+    steps.push({t:"sorted",idx:n-1,msg:"Dizi tamamen sıralandı!"});
+    steps.push({t:"done"});
+    return {steps:steps, comps:comps, moves:moves};
+  }
+
+  function insertionSteps(src){
+    var a=src.slice(), steps=[], comps=0, moves=0, i;
+    for(i=1;i<a.length;i++){
+      var key=a[i];
+      steps.push({t:"key",idx:i,msg:"Anahtar seçildi: "+key});
+      var j=i-1;
+      while(j>=0){
+        comps++;
+        steps.push({t:"cmp",i:j,j:-1,msg:"Karşılaştır: "+a[j]+" > "+key+" mu?"});
+        if(a[j]>key){
+          a[j+1]=a[j]; moves++;
+          steps.push({t:"move",from:j,to:j+1,val:a[j+1],msg:a[j+1]+" bir sağa kaydı"});
+          j--;
+        } else { break; }
+      }
+      a[j+1]=key;
+      steps.push({t:"place",idx:j+1,val:key,msg:key+" doğru yere yerleşti"});
+    }
+    for(var k=0;k<a.length;k++) steps.push({t:"sorted",idx:k});
+    steps.push({t:"done"});
+    return {steps:steps, comps:comps, moves:moves};
+  }
+
+  /* ---------- görüntü ---------- */
+  function render(){
+    barsEl.innerHTML="";
+    var max=1;
+    data.forEach(function(v){ if(v>max) max=v; });
+    display.forEach(function(v,idx){
+      var bar=document.createElement("div");
+      bar.className="bar";
+      if(v===null){
+        bar.classList.add("hole");
+        bar.style.height="10px";
+        barsEl.appendChild(bar);
+        return;
+      }
+      bar.style.height=Math.round(v/max*88+8)+"%";
+      if(sortedSet[idx]) bar.classList.add("sorted");
+      else if(idx===keyIdx) bar.classList.add("key");
+      else if(hl.i===idx||hl.j===idx) bar.classList.add("active");
+      var lab=document.createElement("span");
+      lab.textContent=v;
+      bar.appendChild(lab);
+      barsEl.appendChild(bar);
+    });
+  }
+
+  function applyStep(s){
+    if(s.t==="cmp"){ hl={i:s.i, j:(s.j!==undefined&&s.j>=0)?s.j:-1}; }
+    else if(s.t==="swap"){
+      var t=display[s.i]; display[s.i]=display[s.j]; display[s.j]=t;
+      hl={i:s.i,j:s.j}; keyIdx=-1;
+    }
+    else if(s.t==="move"){ display[s.to]=s.val; display[s.from]=null; hl={i:s.from,j:s.to}; keyIdx=-1; }
+    else if(s.t==="place"){ display[s.idx]=s.val; hl={i:s.idx,j:-1}; keyIdx=-1; }
+    else if(s.t==="key"||s.t==="min"){ keyIdx=s.idx; hl={i:-1,j:-1}; }
+    else if(s.t==="sorted"){ sortedSet[s.idx]=1; }
+    if(s.msg) narr(s.msg);
+    render();
+  }
+
+  function renderChips(){
+    chipWrap.innerHTML="";
+    ORDER.forEach(function(k){
+      if(results[k]){
+        var r=results[k];
+        var d=document.createElement("div");
+        d.className="chip";
+        d.textContent=ALGS[k].name.split(" ")[0]+": "+r.comps+" karşılaştırma + "+r.moves+" taşınma = "+(r.comps+r.moves)+" işlem";
+        chipWrap.appendChild(d);
+      }
+    });
+  }
+
+  function setPlayBtn(){
+    playBtn.textContent = playing ? "Duraklat" : (run&&run.idx<run.steps.length ? "Devam Et" : "Oynat");
+  }
+
+  /* ---------- oynatma ---------- */
+  function stopTimer(){ if(playTimer){ clearInterval(playTimer); playTimer=null; } }
+
+  function startRun(key){
+    stopTimer();
+    var alg=ALGS[key];
+    var res=alg.gen(data);
+    run={key:key, name:alg.name, steps:res.steps, idx:0, comps:res.comps, moves:res.moves};
+    display=data.slice(); sortedSet={}; hl={i:-1,j:-1}; keyIdx=-1;
+    playing=true;
+    compEl.textContent="0"; moveEl.textContent="0";
+    narr(alg.name+" çalışıyor...");
+    setPlayBtn();
+    playTimer=setInterval(tick,speed);
+  }
+
+  function tick(){
+    if(!run) return;
+    if(run.idx>=run.steps.length){ finishRun(); return; }
+    var s=run.steps[run.idx++];
+    if(s.t==="cmp") compEl.textContent=String(Number(compEl.textContent)+1);
+    if(s.t==="swap"||s.t==="move") moveEl.textContent=String(Number(moveEl.textContent)+1);
+    applyStep(s);
+  }
+
+  function finishRun(){
+    stopTimer(); playing=false;
+    results[run.key]={comps:run.comps, moves:run.moves};
+    narr(run.name+" tamamlandı: "+run.comps+" karşılaştırma, "+run.moves+" taşınma.");
+    renderChips();
+    run=null;
+    setPlayBtn();
+    if(queue.length){ setTimeout(nextInQueue,800); }
+    else { maybeGrade(); }
+  }
+
+  function nextInQueue(){
+    if(!queue.length){ maybeGrade(); return; }
+    startRun(queue.shift());
+  }
+
+  playBtn.addEventListener("click",function(){
+    if(playing){
+      stopTimer(); playing=false; setPlayBtn();
+      narr("Duraklatıldı. Devam için tekrar bas.");
+    } else if(run&&run.idx<run.steps.length){
+      playing=true; setPlayBtn();
+      playTimer=setInterval(tick,speed);
+      narr("Devam ediyor...");
+    } else {
+      narr("Önce bir algoritma seç ya da Hepsini Sırala butonuna bas.");
+    }
+  });
+
+  allBtn.addEventListener("click",function(){
+    if(playing||queue.length) return;
+    results={}; renderChips();
+    display=data.slice(); sortedSet={}; hl={i:-1,j:-1}; keyIdx=-1; render();
+    queue=ORDER.slice();
+    narr("Üç algoritma art arda çalıştırılıyor... Tahminini yaptın mı?");
+    nextInQueue();
+  });
+
+  algBtns.forEach(function(b){
+    b.addEventListener("click",function(){
+      if(playing||queue.length) return;
+      startRun(b.dataset.alg);
+    });
+  });
+
+  speedBtns.forEach(function(b){
+    b.addEventListener("click",function(){
+      speed=Number(b.dataset.ms);
+      speedBtns.forEach(function(x){ x.classList.toggle("sel",x===b); });
+      if(playing){ stopTimer(); playTimer=setInterval(tick,speed); }
+    });
+  });
+
+  newBtn.addEventListener("click",newData);
+
+  /* ---------- tahmin ve puanlama ---------- */
+  quizBtns.forEach(function(b){
+    b.addEventListener("click",function(){
+      if(quizDone) return;
+      prediction=b.dataset.alg;
+      quizBtns.forEach(function(x){ x.classList.toggle("sel",x===b); });
+      narr("Tahminin: "+ALGS[prediction].name+". Şimdi algoritmaları çalıştır ve doğrula!");
+      if(Object.keys(results).length>=3) maybeGrade();
+    });
+  });
+
+  function maybeGrade(){
+    if(quizDone||!prediction) return;
+    if(Object.keys(results).length<3) return;
+    quizDone=true;
+    quizTotal++;
+    var totals={}, min=Infinity, k;
+    for(k in results){
+      var t=results[k].comps+results[k].moves;
+      totals[k]=t;
+      if(t<min) min=t;
+    }
+    var winners=ORDER.filter(function(x){ return totals[x]===min; });
+    var correct=winners.indexOf(prediction)>=0;
+    if(correct) quizScore++;
+    quizScoreEl.textContent="İsabet: "+quizScore+"/"+quizTotal;
+    var html="";
+    if(correct) html+='<div class="qgood">Doğru tahmin!</div>';
+    else html+='<div class="qbad">Bu turda '+ALGS[prediction].name+' en hızlı değildi.</div>';
+    if(winners.length>1){
+      html+='<div class="qnote">Beraberlik: '+winners.map(function(x){return ALGS[x].name;}).join(" ve ")+' eşit işlem yaptı.</div>';
+    } else {
+      html+='<div class="qnote">Kazanan: '+ALGS[winners[0]].name+' - toplam '+min+' işlem.</div>';
+    }
+    html+='<div class="qnote">Yeni bir tur için Yeni Veri butonuna bas.</div>';
+    quizBox.innerHTML=html;
+    quizBox.classList.remove("hidden");
+    quizBtns.forEach(function(b){ b.disabled=true; });
+  }
+
+  /* ---------- tur ---------- */
+  function newData(){
+    stopTimer();
+    data=[];
+    var used={}, guard=0;
+    while(data.length<N&&guard<500){
+      guard++;
+      var v=rnd(8,60);
+      if(!used[v]){ used[v]=1; data.push(v); }
+    }
+    run=null; playing=false; queue=[];
+    display=data.slice(); sortedSet={}; hl={i:-1,j:-1}; keyIdx=-1;
+    results={}; prediction=null; quizDone=false;
+    compEl.textContent="0"; moveEl.textContent="0";
+    quizBtns.forEach(function(b){ b.classList.remove("sel"); b.disabled=false; });
+    quizBox.classList.add("hidden");
+    renderChips(); render(); setPlayBtn();
+    narr("Yeni veri hazır! Tahminini yap, sonra algoritmaları çalıştır.");
+  }
+
+  newData();
+})();
+</script>
+</body>
+</html>

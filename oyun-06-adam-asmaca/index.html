@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adam Asmaca, Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  }
+  .mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;}
+  .topbar{
+    width:100%; max-width:760px; display:flex; justify-content:space-between; align-items:center;
+    padding:14px 16px; border-bottom:1px solid var(--line); gap:12px;
+  }
+  .topbar a{color:var(--accent); text-decoration:none; font-size:.85rem; font-weight:600;}
+  .topbar a:hover{color:var(--accent-deep); text-decoration:underline;}
+  .topbar .meta{font-size:.75rem; color:var(--muted); text-align:right;}
+  .topbar .cat{color:var(--accent);}
+  main{width:100%; max-width:760px; padding:24px 16px 40px;}
+  h1{font-size:1.7rem; font-weight:800; letter-spacing:-.02em; margin-bottom:6px;}
+  .desc{color:var(--muted); font-size:.95rem; line-height:1.55; margin-bottom:14px;}
+  .howto{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; margin-bottom:18px;
+  }
+  .howto .label{display:block; font-size:.72rem; color:var(--muted); margin-bottom:4px;}
+  .howto p{font-size:.9rem; line-height:1.6;}
+  .monitor{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px;}
+  .monitor-bar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:2px 4px 8px; font-size:.72rem; color:var(--muted);
+  }
+  .led{width:6px; height:6px; border-radius:50%; background:var(--accent); display:inline-block;}
+  .screen{background:var(--screen); border-radius:8px; padding:12px; color:var(--screen-text);}
+  .screen-top{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+  .badge{font-size:.75rem; color:var(--screen-muted); border:1px solid var(--screen-line); border-radius:8px; padding:3px 10px;}
+  .lives{font-size:.85rem; color:var(--screen-amber); font-weight:600;}
+  .stage{display:flex; gap:20px; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:12px;}
+  svg{flex-shrink:0;}
+  svg .frame{stroke:var(--screen-muted); stroke-width:4; stroke-linecap:round;}
+  svg line, svg circle{stroke-width:4; stroke-linecap:round; fill:none;}
+  svg .part{stroke:var(--screen-amber); visibility:hidden;}
+  svg .part.show{visibility:visible;}
+  .word{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:12px;}
+  .slot{
+    width:34px; height:42px; border-bottom:3px solid var(--screen-accent);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem; font-weight:700; text-transform:uppercase; color:var(--screen-text);
+  }
+  .slot.revealed{color:var(--screen-accent);}
+  .keyboard{display:flex; flex-direction:column; gap:6px; align-items:center; margin-bottom:12px;}
+  .krow{display:flex; gap:6px;}
+  .key{
+    min-width:38px; height:42px; border:1px solid var(--screen-line); border-radius:10px;
+    background:#1b2530; color:var(--screen-text); font-size:1rem; font-weight:700; cursor:pointer;
+    transition:background .12s, border-color .12s;
+  }
+  .key:hover:not(:disabled){background:#243040; border-color:var(--screen-muted);}
+  .key.correct{background:var(--screen-accent); color:#08271d; border-color:var(--screen-accent);}
+  .key.wrong{background:#5c2e2a; color:#f0d7d3; border-color:#7a4038;}
+  .key:disabled{cursor:default; opacity:.9;}
+  .msg{text-align:center; font-size:1rem; font-weight:600; min-height:1.6em; margin-bottom:10px;}
+  .msg.win{color:var(--screen-accent);} .msg.lose{color:var(--screen-amber);}
+  .btn{
+    display:block; margin:0 auto; background:var(--screen-accent); color:#08271d;
+    border:none; border-radius:10px; padding:10px 26px; font-size:1rem; font-weight:700;
+    cursor:pointer; transition:background .12s;
+  }
+  .btn:hover{background:#5ce8ab;}
+  footer{
+    width:100%; max-width:760px; border-top:1px solid var(--line);
+    padding:14px 16px; font-size:.75rem; color:var(--muted);
+  }
+  footer a{color:var(--accent); text-decoration:none;}
+  footer a:hover{text-decoration:underline;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .screen :focus-visible{outline-color:var(--screen-accent);}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important; animation:none !important;}}
+  @media (max-width:480px){
+    .key{min-width:28px; height:36px; font-size:.85rem;}
+    .slot{width:26px; height:34px; font-size:1.15rem;}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar mono">
+    <a href="../index.html">← katalog</a>
+    <span class="meta">oyun 06 · adam asmaca · <span class="cat">bulmaca</span></span>
+  </header>
+  <main>
+    <h1>Adam Asmaca</h1>
+    <p class="desc">Gizli kelime bilişim ve teknoloji dünyasından. Harfleri tahmin et, altı can bitmeden kelimeyi bul.</p>
+    <div class="howto">
+      <span class="label mono">nasıl oynanır</span>
+      <p>Alttaki klavyeden bir harf seç ya da doğrudan klavyenden yaz. Doğru harf kelimeye yerleşir, yanlış harf canından eksilir ve adamın bir çizgi parçası belirir. Kelimeyi tamamlarsan kazanırsın, altı yanlışta oyun biter.</p>
+    </div>
+    <section class="monitor">
+      <div class="monitor-bar mono"><span>ekran 06</span><span class="led" aria-hidden="true"></span></div>
+      <div class="screen">
+        <div class="screen-top mono">
+          <span class="badge" id="roundBadge">kelime: ...</span>
+          <span class="lives" id="lives">can: 6</span>
+        </div>
+        <div class="stage">
+          <svg width="150" height="180" viewBox="0 0 150 180" aria-hidden="true">
+            <line class="frame" x1="20" y1="170" x2="110" y2="170"/>
+            <line class="frame" x1="55" y1="170" x2="55" y2="15"/>
+            <line class="frame" x1="55" y1="15" x2="110" y2="15"/>
+            <line class="frame" x1="110" y1="15" x2="110" y2="35"/>
+            <circle class="part" id="p0" cx="110" cy="50" r="15"/>
+            <line class="part" id="p1" x1="110" y1="65" x2="110" y2="105"/>
+            <line class="part" id="p2" x1="110" y1="75" x2="85" y2="95"/>
+            <line class="part" id="p3" x1="110" y1="75" x2="135" y2="95"/>
+            <line class="part" id="p4" x1="110" y1="105" x2="90" y2="135"/>
+            <line class="part" id="p5" x1="110" y1="105" x2="130" y2="135"/>
+          </svg>
+          <div style="flex:1; min-width:220px;">
+            <div class="word" id="word"></div>
+            <div class="msg" id="msg"></div>
+          </div>
+        </div>
+        <div class="keyboard" id="keyboard"></div>
+        <button class="btn" id="newGame">Yeni Oyun</button>
+      </div>
+    </section>
+  </main>
+  <footer class="mono"><a href="../index.html">← katalog</a> · oyun 06</footer>
+
+<script>
+(function(){
+  "use strict";
+  // Türkçe karakter içermeyen bilişim/teknoloji kelimeleri
+  var WORDS = [
+    "BILGISAYAR","INTERNET","KLAVYE","EKRAN","FARE","MODEM","ROUTER","ANAHTAR",
+    "PENCERE","DOSYA","KLASOR","PROGRAM","DONANIM","BELLEK","HAFIZA","TABLET",
+    "TELEFON","KULAKLIK","YAZICI","TARAYICI","KAMERA","MIKROFON","DEPOLAMA",
+    "KOD","HATA","PYTHON","SUNUCU","VERI","SISTEM"
+  ];
+
+  var ROWS = [
+    ["Q","W","E","R","T","Y","U","I","O","P"],
+    ["A","S","D","F","G","H","J","K","L"],
+    ["Z","X","C","V","B","N","M"]
+  ];
+  var MAX_WRONG = 6;
+
+  var wordEl = document.getElementById("word");
+  var livesEl = document.getElementById("lives");
+  var msgEl = document.getElementById("msg");
+  var kbEl = document.getElementById("keyboard");
+  var badgeEl = document.getElementById("roundBadge");
+
+  var secret = "", guessed = [], wrong = 0, over = false;
+
+  function pickWord(){
+    return WORDS[Math.floor(Math.random() * WORDS.length)];
+  }
+
+  function buildKeyboard(){
+    kbEl.innerHTML = "";
+    ROWS.forEach(function(row){
+      var rowEl = document.createElement("div");
+      rowEl.className = "krow";
+      row.forEach(function(ch){
+        var b = document.createElement("button");
+        b.className = "key";
+        b.textContent = ch;
+        b.setAttribute("data-letter", ch);
+        b.addEventListener("click", function(){ guess(ch); });
+        rowEl.appendChild(b);
+      });
+      kbEl.appendChild(rowEl);
+    });
+  }
+
+  function renderWord(){
+    wordEl.innerHTML = "";
+    for (var i = 0; i < secret.length; i++){
+      var d = document.createElement("div");
+      d.className = "slot" + (guessed.indexOf(secret[i]) !== -1 ? " revealed" : "");
+      d.textContent = guessed.indexOf(secret[i]) !== -1 ? secret[i] : "";
+      wordEl.appendChild(d);
+    }
+  }
+
+  function renderLives(){
+    livesEl.textContent = "can: " + (MAX_WRONG - wrong);
+  }
+
+  function renderParts(){
+    for (var i = 0; i < MAX_WRONG; i++){
+      var p = document.getElementById("p" + i);
+      if (p) p.classList.toggle("show", i < wrong);
+    }
+  }
+
+  function isWin(){
+    for (var i = 0; i < secret.length; i++){
+      if (guessed.indexOf(secret[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  function guess(ch){
+    if (over || guessed.indexOf(ch) !== -1) return;
+    guessed.push(ch);
+    var keyBtn = kbEl.querySelector('[data-letter="' + ch + '"]');
+    if (secret.indexOf(ch) !== -1){
+      if (keyBtn) keyBtn.classList.add("correct");
+      if (keyBtn) keyBtn.disabled = true;
+      renderWord();
+      if (isWin()){
+        over = true;
+        msgEl.textContent = "Tebrikler, kelime: " + secret;
+        msgEl.className = "msg win";
+        disableAll();
+      }
+    } else {
+      wrong++;
+      if (keyBtn) keyBtn.classList.add("wrong");
+      if (keyBtn) keyBtn.disabled = true;
+      renderLives();
+      renderParts();
+      if (wrong >= MAX_WRONG){
+        over = true;
+        msgEl.textContent = "Oyun bitti, kelime: " + secret;
+        msgEl.className = "msg lose";
+        revealAll();
+        disableAll();
+      }
+    }
+  }
+
+  function revealAll(){
+    guessed = secret.split("");
+    renderWord();
+  }
+
+  function disableAll(){
+    var keys = kbEl.querySelectorAll(".key");
+    for (var i = 0; i < keys.length; i++) keys[i].disabled = true;
+  }
+
+  function newGame(){
+    secret = pickWord();
+    guessed = [];
+    wrong = 0;
+    over = false;
+    msgEl.textContent = "";
+    msgEl.className = "msg";
+    badgeEl.textContent = "kelime: " + secret.length + " harf";
+    buildKeyboard();
+    renderWord();
+    renderLives();
+    renderParts();
+  }
+
+  document.getElementById("newGame").addEventListener("click", newGame);
+
+  document.addEventListener("keydown", function(e){
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    var k = e.key;
+    if (k && k.length === 1){
+      var up = k.toUpperCase();
+      if (up >= "A" && up <= "Z") guess(up);
+    }
+  });
+
+  newGame();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tepki Süresi | Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:var(--ink); font-family:var(--sans); min-height:100vh;
+  }
+  .topbar{border-bottom:1px solid var(--line);}
+  .topbar-in{max-width:760px; margin:0 auto; padding:12px 20px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-family:var(--mono); font-size:12.5px;}
+  .topbar a{color:var(--accent); text-decoration:none;}
+  .topbar a:hover{text-decoration:underline;}
+  .topbar .meta{color:var(--muted);}
+  .topbar .cat{border-left:1px solid var(--line); margin-left:8px; padding-left:8px;}
+  .wrap{max-width:760px; margin:0 auto; padding:28px 20px 48px;}
+  h1{font-size:1.7rem; font-weight:800; letter-spacing:-0.02em; color:var(--ink); margin-bottom:6px;}
+  .lead{color:var(--muted); font-size:15px; line-height:1.55; margin-bottom:18px;}
+  .howto{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:22px;}
+  .howto-label{display:block; font-family:var(--mono); font-size:11.5px; color:var(--accent); margin-bottom:6px;}
+  .howto p{font-size:13.5px; color:var(--ink); line-height:1.6;}
+  .monitor{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px;}
+  .monitor-top{display:flex; justify-content:space-between; align-items:center; padding:2px 6px 10px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .led{width:6px; height:6px; border-radius:50%; background:var(--accent);}
+  .screen{background:var(--screen); border-radius:8px; padding:12px; color:var(--screen-text); font-family:var(--mono);}
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .screen :focus-visible{outline-color:var(--screen-accent);}
+  .pagefoot{border-top:1px solid var(--line); margin-top:28px; padding-top:14px; font-family:var(--mono); font-size:12.5px;}
+  .pagefoot a{color:var(--muted); text-decoration:none;}
+  .pagefoot a:hover{color:var(--accent);}
+  .hidden{display:none !important;}
+  .meta-row{display:flex; justify-content:center; gap:20px; color:var(--screen-muted); font-size:12.5px; margin-bottom:12px;}
+  .meta-row b{color:var(--screen-text);}
+  .slots{display:flex; gap:8px; justify-content:center; margin-bottom:14px; flex-wrap:wrap;}
+  .slot{
+    min-width:66px; height:46px; border:1px solid var(--screen-line); border-radius:10px;
+    display:flex; align-items:center; justify-content:center; font-weight:700;
+    color:var(--screen-muted); font-size:12.5px; padding:0 8px;
+  }
+  .slot.done{border-color:var(--screen-accent); color:var(--screen-accent);}
+  .pad{
+    min-height:250px; border:1px solid var(--screen-line); border-radius:10px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+    text-align:center; padding:20px; transition:border-color .12s, background-color .12s;
+  }
+  .pad .big{font-size:24px; font-weight:800; line-height:1.3; color:var(--screen-text);}
+  .pad .sub{color:var(--screen-muted); font-size:13px; line-height:1.5;}
+  .pad.idle .big{color:var(--screen-accent);}
+  .pad.waiting{border-color:var(--screen-amber); background:rgba(240,162,2,.08);}
+  .pad.waiting .big{color:var(--screen-amber);}
+  .pad.ready{border-color:var(--screen-accent); background:rgba(61,220,151,.12);}
+  .pad.ready .big{color:var(--screen-accent);}
+  .pad.info{border-color:var(--screen-line);}
+  h2{font-size:16px; color:var(--screen-text); margin-bottom:4px;}
+  .avg-big{text-align:center; font-size:38px; font-weight:800; color:var(--screen-accent); margin:8px 0 2px;}
+  .rating{text-align:center; font-weight:700; color:var(--screen-text); margin-bottom:12px; font-size:13px;}
+  table.summary{width:100%; border-collapse:collapse; margin:8px 0 4px;}
+  .summary td{padding:9px 6px; border-bottom:1px solid var(--screen-line); color:var(--screen-muted); font-size:12.5px;}
+  .summary td:last-child{text-align:right; color:var(--screen-text); font-weight:700;}
+  .sbtn{
+    display:block; width:100%; font-family:var(--mono); font-size:14px; font-weight:700;
+    border-radius:10px; padding:12px; cursor:pointer; margin-top:14px;
+    background:var(--screen-accent); border:1px solid var(--screen-accent); color:#08271d;
+    transition:filter .12s;
+  }
+  .sbtn:hover{filter:brightness(1.08);}
+  @media (max-width:480px){
+    .pad{min-height:210px;}
+    .pad .big{font-size:19px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *, *::before, *::after{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a href="../index.html">← katalog</a>
+    <span class="meta">oyun 17 · tepki süresi <span class="cat">refleks</span></span>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Tepki Süresi</h1>
+  <p class="lead">İşaret yeşile dönünce ne kadar hızlı tıklarsın? Milisaniyeni ölç.</p>
+  <div class="howto">
+    <span class="howto-label">nasıl oynanır</span>
+    <p>Büyük alana tıkla ya da boşluk tuşuna bas. Ekran amber tona dönünce bekle, yeşil olunca anında tıkla. Amber tonda iken tıklarsan o tur iptal olur ve yeni tur başlar. Beş geçerli tur bitince ortalaman gösterilir. Fare tıklamasında insan ortalaması yaklaşık 250-300 ms'dir, 200 ms altı ise reflekslerin profesyonel sayılır.</p>
+  </div>
+
+  <div class="monitor">
+    <div class="monitor-top">
+      <span>ekran 17</span>
+      <span class="led" aria-hidden="true"></span>
+    </div>
+    <div class="screen">
+      <div class="meta-row">
+        <span>Tur: <b id="roundHud">0/5</b></span>
+        <span>İptal: <b id="cancelHud">0</b></span>
+      </div>
+      <div class="slots" id="slots" aria-label="Turlar"></div>
+
+      <div class="pad idle" id="pad" role="button" tabindex="0" aria-label="Tepki süresi test alanı, tıklamak için">
+        <div class="big" id="padBig">Hazır mısın?</div>
+        <div class="sub" id="padSub">Başlamak için tıkla</div>
+      </div>
+
+      <section id="summaryCard" class="hidden" style="margin-top:14px">
+        <h2>Sonuçların</h2>
+        <div class="avg-big" id="avgBig">- ms</div>
+        <div class="rating" id="ratingMsg"></div>
+        <table class="summary">
+          <tr><td>En hızlı tur</td><td id="sBest">-</td></tr>
+          <tr><td>En yavaş tur</td><td id="sWorst">-</td></tr>
+          <tr><td>Turlar</td><td id="sTimes">-</td></tr>
+          <tr><td>İptal edilen tur</td><td id="sCancel">-</td></tr>
+        </table>
+        <button class="sbtn" id="retryBtn" type="button">Tekrar Dene</button>
+      </section>
+    </div>
+  </div>
+
+  <footer class="pagefoot">
+    <a href="../index.html">← katalog · oyun 17</a>
+  </footer>
+</main>
+<script>
+"use strict";
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var ROUNDS=5;
+  var pad=$("pad"), padBig=$("padBig"), padSub=$("padSub");
+  var slotsEl=$("slots"), summaryCard=$("summaryCard");
+  var state="idle"; // idle | waiting | ready | between | done
+  var times=[], cancels=0, waitTimer=null, readyTs=0, pendingNext=false, coolUntil=0;
+
+  function setPad(cls,big,sub){
+    pad.className="pad "+cls;
+    padBig.textContent=big;
+    padSub.textContent=sub;
+  }
+
+  function renderSlots(){
+    slotsEl.innerHTML="";
+    for(var i=0;i<ROUNDS;i++){
+      var d=document.createElement("div");
+      d.className="slot"+(times[i]!==undefined?" done":"");
+      d.textContent=times[i]!==undefined?(times[i]+" ms"):"-";
+      slotsEl.appendChild(d);
+    }
+    $("roundHud").textContent=times.length+"/"+ROUNDS;
+    $("cancelHud").textContent=String(cancels);
+  }
+
+  function startTest(){
+    times=[]; cancels=0; pendingNext=false;
+    if(waitTimer){ clearTimeout(waitTimer); waitTimer=null; }
+    summaryCard.classList.add("hidden");
+    renderSlots();
+    beginRound();
+  }
+
+  function beginRound(){
+    state="waiting";
+    setPad("waiting","BEKLE...","Yeşil olunca tıklayacağın şekilde hazır ol!");
+    var delay=1500+Math.random()*4000;
+    waitTimer=setTimeout(function(){
+      waitTimer=null;
+      state="ready";
+      readyTs=performance.now();
+      setPad("ready","ŞİMDİ!","HEMEN TIKLA!");
+    },delay);
+  }
+
+  function padAction(){
+    if(state==="idle"||state==="done"){ startTest(); return; }
+    if(state==="waiting"){
+      if(waitTimer){ clearTimeout(waitTimer); waitTimer=null; }
+      cancels++;
+      renderSlots();
+      state="between";
+      pendingNext=false;
+      setPad("info","Erken tıkladın!","Bu tur iptal, yeni tur geliyor...");
+      setTimeout(function(){ if(state==="between"&&!pendingNext) beginRound(); },1300);
+      return;
+    }
+    if(state==="ready"){
+      var ms=Math.round(performance.now()-readyTs);
+      times.push(ms);
+      renderSlots();
+      if(times.length>=ROUNDS){ finish(); return; }
+      state="between";
+      pendingNext=true;
+      coolUntil=performance.now()+350;
+      setPad("info",ms+" ms","Devam etmek için tıkla ("+times.length+"/"+ROUNDS+")");
+      return;
+    }
+    if(state==="between"&&pendingNext){
+      if(performance.now()<coolUntil) return;
+      pendingNext=false;
+      beginRound();
+    }
+  }
+
+  function finish(){
+    state="done";
+    setPad("info","Test tamamlandı!","Sonuçların aşağıda, tekrar denemek için butona bas");
+    var sum=0,i;
+    for(i=0;i<times.length;i++) sum+=times[i];
+    var avg=Math.round(sum/times.length);
+    var mn=Math.min.apply(null,times), mx=Math.max.apply(null,times);
+    $("avgBig").textContent=avg+" ms";
+    $("sBest").textContent=mn+" ms";
+    $("sWorst").textContent=mx+" ms";
+    var parts=[];
+    for(i=0;i<times.length;i++) parts.push(times[i]);
+    $("sTimes").textContent=parts.join(", ")+" ms";
+    $("sCancel").textContent=String(cancels);
+    var r;
+    if(avg<200) r="İnsanüstü refleksler!";
+    else if(avg<250) r="Çok hızlısın!";
+    else if(avg<300) r="İyi, insan ortalamasına yakın";
+    else if(avg<400) r="Fena değil, pratik devam!";
+    else r="Sakin ol ve biraz daha pratik yap!";
+    $("ratingMsg").textContent=r;
+    summaryCard.classList.remove("hidden");
+  }
+
+  pad.addEventListener("click",padAction);
+  $("retryBtn").addEventListener("click",function(e){ e.stopPropagation(); startTest(); });
+
+  document.addEventListener("keydown",function(e){
+    if(e.code==="Space"||e.key==="Enter"||e.code==="NumpadEnter"){
+      var t=e.target;
+      if(t&&(t.tagName==="BUTTON"||t.tagName==="A")) return;
+      e.preventDefault();
+      padAction();
+    }
+  });
+
+  renderSlots();
+})();
+</script>
+</body>
+</html>

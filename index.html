@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sınıfta tek tıkla açılan yirmi tarayıcı oyunu. Kurulum yok, internet gerekmez.">
+<title>Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117;
+    --surface:#16202a;
+    --ink:#dfe7e3;
+    --muted:#8fa0aa;
+    --line:#2a3540;
+    --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97;
+    --accent-deep:#7ff0bd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    line-height:1.5;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  .mono{
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  .kapsayici{width:min(1060px,100% - 40px);margin:0 auto}
+
+  /* Masthead, sola hizalı */
+  .masthead{padding:56px 0 8px}
+  .masthead-ic{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 220px;
+    gap:32px;
+    align-items:end;
+  }
+  .meta{
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.8rem;
+    color:var(--muted);
+    letter-spacing:.02em;
+  }
+  h1{
+    font-size:clamp(2.2rem,5vw,3.4rem);
+    font-weight:800;
+    letter-spacing:-.03em;
+    line-height:1.05;
+    margin-top:10px;
+  }
+  .ozet{color:var(--muted);margin-top:12px;max-width:46ch}
+  .tanitim{
+    border-top:1px solid var(--line);
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.82rem;
+  }
+  .tanitim div{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:6px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .tanitim div:last-child{border-bottom:none}
+  .tanitim dt{color:var(--muted)}
+  .tanitim dd{color:var(--ink);font-weight:700}
+
+  /* Araç çubuğu */
+  .arac-cubugu{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:16px 24px;
+    padding:28px 0 20px;
+  }
+  #arama{
+    flex:1 1 260px;
+    max-width:420px;
+    padding:10px 14px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--ink);
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.9rem;
+  }
+  #arama::placeholder{color:var(--muted)}
+  #arama:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+    border-color:var(--accent);
+  }
+  .filtreler{display:flex;flex-wrap:wrap;gap:4px 20px}
+  .filtre{
+    background:transparent;
+    border:none;
+    border-bottom:2px solid transparent;
+    color:var(--muted);
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.85rem;
+    padding:6px 2px;
+    cursor:pointer;
+    transition:color .12s ease,border-color .12s ease;
+  }
+  .filtre:hover{color:var(--ink)}
+  .filtre.aktif{color:var(--ink);border-bottom-color:var(--accent)}
+
+  /* Katalog: tek liste, kart yok */
+  .katalog{
+    border-top:1px solid var(--line);
+    margin-bottom:48px;
+  }
+  .satir{
+    display:grid;
+    grid-template-columns:3rem minmax(0,1fr) 7rem 13rem 5.5rem;
+    gap:16px;
+    align-items:center;
+    padding:14px 12px 14px 12px;
+    border-left:3px solid transparent;
+    border-bottom:1px solid var(--line);
+    color:var(--ink);
+    text-decoration:none;
+    transition:background-color .12s ease,border-color .12s ease;
+  }
+  .satir:hover,.satir:focus-visible{
+    background-color:var(--surface);
+    border-left-color:var(--accent);
+  }
+  .satir .no{
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.85rem;
+    color:var(--muted);
+  }
+  .satir .bilgi{min-width:0}
+  .satir .ad{display:block;font-weight:600}
+  .satir .aciklama{
+    display:block;
+    color:var(--muted);
+    font-size:.88rem;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .satir .kategori,.satir .kontrol{
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.78rem;
+    color:var(--muted);
+  }
+  .satir .oyna{
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.85rem;
+    color:var(--accent);
+    font-weight:700;
+    justify-self:end;
+    white-space:nowrap;
+  }
+  .satir:hover .oyna{color:var(--accent-deep)}
+  .gizli{display:none}
+
+  a:focus-visible,button:focus-visible,input:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  /* Boş durum */
+  .bos-durum{
+    text-align:center;
+    padding:40px 0 56px;
+    color:var(--muted);
+  }
+  .bos-durum p{
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.9rem;
+    margin-bottom:14px;
+  }
+  .btn-temizle{
+    background:var(--accent);
+    color:#08271d;
+    border:none;
+    border-radius:10px;
+    padding:9px 18px;
+    font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    font-size:.85rem;
+    cursor:pointer;
+    transition:background-color .12s ease;
+  }
+  .btn-temizle:hover{background:var(--accent-deep)}
+
+  /* Alt bilgi */
+  footer{
+    border-top:1px solid var(--line);
+    padding:20px 0 28px;
+    margin-top:auto;
+  }
+  footer .meta{text-align:left}
+
+  @media (max-width:720px){
+    .masthead{padding-top:36px}
+    .masthead-ic{grid-template-columns:1fr;gap:20px;align-items:start}
+    .satir{
+      grid-template-columns:2.4rem minmax(0,1fr);
+      row-gap:2px;
+      padding:12px 10px;
+    }
+    .satir .kategori,
+    .satir .kontrol,
+    .satir .oyna{grid-column:2;justify-self:start}
+    .satir .aciklama{white-space:normal}
+    .satir .oyna{margin-top:4px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="kapsayici masthead-ic">
+    <div>
+      <p class="meta">bilişim dersi · 20 oyun · çevrimdışı</p>
+      <h1>Bilişim Dersi Oyunları</h1>
+      <p class="ozet">Sınıfta tek tıkla açılan yirmi tarayıcı oyunu. Kurulum yok, internet gerekmez.</p>
+    </div>
+    <dl class="tanitim">
+      <div><dt>oyun</dt><dd>20</dd></div>
+      <div><dt>kategori</dt><dd>4</dd></div>
+      <div><dt>kurulum</dt><dd>0</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="kapsayici">
+  <div class="arac-cubugu">
+    <input id="arama" type="search" placeholder="oyun ara..." aria-label="Oyun ara" autocomplete="off">
+    <div class="filtreler" role="group" aria-label="Kategoriye göre filtrele">
+      <button type="button" class="filtre aktif" data-kategori="hepsi" aria-pressed="true">tümü</button>
+      <button type="button" class="filtre" data-kategori="egitici" aria-pressed="false">eğitici</button>
+      <button type="button" class="filtre" data-kategori="klasik" aria-pressed="false">klasik</button>
+      <button type="button" class="filtre" data-kategori="refleks" aria-pressed="false">refleks</button>
+      <button type="button" class="filtre" data-kategori="bulmaca" aria-pressed="false">bulmaca</button>
+    </div>
+  </div>
+
+  <section class="katalog" id="katalog" aria-label="Oyun listesi">
+
+    <a class="satir" href="oyun-01-sayi-tahmin/" data-kategori="egitici">
+      <span class="no">01</span>
+      <span class="bilgi"><span class="ad">Sayı Tahmin</span><span class="aciklama">Bilgisayarın tuttuğu sayıyı az ve çok ipuçlarıyla tahmin et.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">klavye + fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-02-bilgi-yarismasi/" data-kategori="egitici">
+      <span class="no">02</span>
+      <span class="bilgi"><span class="ad">Bilgi Yarışması</span><span class="aciklama">Bilişim sorularıyla bilgini ölç, süreye karşı puan topla.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-03-hafiza-kartlari/" data-kategori="egitici">
+      <span class="no">03</span>
+      <span class="bilgi"><span class="ad">Hafıza Kartları</span><span class="aciklama">Eş kartları en az hamlede bulmak için hafızanı kullan.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-04-yilan/" data-kategori="klasik">
+      <span class="no">04</span>
+      <span class="bilgi"><span class="ad">Yılan</span><span class="aciklama">Yemi ye, uzayan kuyruğuna ve duvarlara çarpma.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">ok tuşları</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-05-xox/" data-kategori="klasik">
+      <span class="no">05</span>
+      <span class="bilgi"><span class="ad">XOX</span><span class="aciklama">Aynı işareti üçe dizerek bilgisayara karşı kazan.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-06-adam-asmaca/" data-kategori="bulmaca">
+      <span class="no">06</span>
+      <span class="bilgi"><span class="ad">Adam Asmaca</span><span class="aciklama">Harf harf tahmin et, gizli bilişim kelimesini çöz.</span></span>
+      <span class="kategori">bulmaca</span>
+      <span class="kontrol">klavye + dokunma</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-07-simon/" data-kategori="klasik">
+      <span class="no">07</span>
+      <span class="bilgi"><span class="ad">Simon</span><span class="aciklama">Yanan renk ve seslerin dizisini ezberleyip tekrarla.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-08-onbes-puzzle/" data-kategori="klasik">
+      <span class="no">08</span>
+      <span class="bilgi"><span class="ad">Onbeş Puzzle</span><span class="aciklama">Karışan kutuları boşluğa kaydırarak doğru sıraya dizer.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">ok tuşları + fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-09-yazma-hizi/" data-kategori="egitici">
+      <span class="no">09</span>
+      <span class="bilgi"><span class="ad">Yazma Hızı</span><span class="aciklama">Verilen metni ne kadar hızlı ve hatasız yazdığını ölç.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">klavye</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-10-ikilik-cevirici/" data-kategori="egitici">
+      <span class="no">10</span>
+      <span class="bilgi"><span class="ad">İkilik Çevirici</span><span class="aciklama">Ondalık sayıları ikilik tabana çevirerek sistemi öğren.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">klavye + tuş takımı</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-11-mantik-kapilari/" data-kategori="egitici">
+      <span class="no">11</span>
+      <span class="bilgi"><span class="ad">Mantık Kapıları</span><span class="aciklama">VE, VEYA ve DEĞİL kapılarının giriş ve çıkışlarını dene.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-12-breakout/" data-kategori="klasik">
+      <span class="no">12</span>
+      <span class="bilgi"><span class="ad">Breakout</span><span class="aciklama">Topu sektirerek tuğlaları tek tek kır, topu düşürme.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">fare + ok tuşları</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-13-pong/" data-kategori="klasik">
+      <span class="no">13</span>
+      <span class="bilgi"><span class="ad">Pong</span><span class="aciklama">Raketinle topu savuştur, rakibe beş vermeden kazan.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">fare + ok tuşları</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-14-labirent/" data-kategori="refleks">
+      <span class="no">14</span>
+      <span class="bilgi"><span class="ad">Labirent</span><span class="aciklama">Ok tuşlarıyla çıkışı bul, duvarlara çarpma, süre tut.</span></span>
+      <span class="kategori">refleks</span>
+      <span class="kontrol">ok tuşları</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-15-2048-kolay/" data-kategori="klasik">
+      <span class="no">15</span>
+      <span class="bilgi"><span class="ad">2048 Kolay</span><span class="aciklama">Aynı sayıları birleştir ve 2048'e ulaş, kolay modda.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">ok tuşları + kaydırma</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-16-zihin-yarisi/" data-kategori="refleks">
+      <span class="no">16</span>
+      <span class="bilgi"><span class="ad">Zihin Yarışı</span><span class="aciklama">60 saniyede dört işlem sorularına karşı yarış.</span></span>
+      <span class="kategori">refleks</span>
+      <span class="kontrol">klavye + fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-17-tepki-suresi/" data-kategori="refleks">
+      <span class="no">17</span>
+      <span class="bilgi"><span class="ad">Tepki Süresi</span><span class="aciklama">İşaret yeşile dönünce tıklama süreni milisaniye olarak ölç.</span></span>
+      <span class="kategori">refleks</span>
+      <span class="kontrol">tıklama</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-18-siralama-gorsellestirme/" data-kategori="egitici">
+      <span class="no">18</span>
+      <span class="bilgi"><span class="ad">Sıralama Görselleştirme</span><span class="aciklama">Sıralama algoritmalarının çubukları nasıl dizerizini izle.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">fare</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-19-bes-harfli-kelime/" data-kategori="egitici">
+      <span class="no">19</span>
+      <span class="bilgi"><span class="ad">Beş Harfli Kelime</span><span class="aciklama">Beş harfli gizli kelimeyi renk ipuçlarıyla altı denemede bul.</span></span>
+      <span class="kategori">egitici</span>
+      <span class="kontrol">klavye</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+    <a class="satir" href="oyun-20-flappy-kus/" data-kategori="klasik">
+      <span class="no">20</span>
+      <span class="bilgi"><span class="ad">Flappy Kuş</span><span class="aciklama">Boşluk tuşuyla kanat çırp, boruların arasından geç.</span></span>
+      <span class="kategori">klasik</span>
+      <span class="kontrol">boşluk + dokunma</span>
+      <span class="oyna">oyna →</span>
+    </a>
+
+  </section>
+
+  <div id="bos-durum" class="bos-durum" hidden>
+    <p>eşleşen oyun yok</p>
+    <button type="button" id="temizle" class="btn-temizle">filtreyi temizle</button>
+  </div>
+</main>
+
+<footer>
+  <div class="kapsayici">
+    <p class="meta">bilişim dersi için hazırlandı</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var arama = document.getElementById('arama');
+  var filtreler = Array.prototype.slice.call(document.querySelectorAll('.filtre'));
+  var satirlar = Array.prototype.slice.call(document.querySelectorAll('.satir'));
+  var bosDurum = document.getElementById('bos-durum');
+  var temizle = document.getElementById('temizle');
+  var aktifKategori = 'hepsi';
+
+  // Her satırın aranabilir metnini bir kez hazırla (Türkçe-duyarlı küçük harf)
+  satirlar.forEach(function(satir){
+    satir.dataset.ara = satir.textContent.toLocaleLowerCase('tr');
+  });
+
+  function uygula(){
+    var q = arama.value.trim().toLocaleLowerCase('tr');
+    var gorunen = 0;
+    satirlar.forEach(function(satir){
+      var kategoriUygun = aktifKategori === 'hepsi' || satir.dataset.kategori === aktifKategori;
+      var aramaUygun = q === '' || satir.dataset.ara.indexOf(q) !== -1;
+      var goster = kategoriUygun && aramaUygun;
+      satir.classList.toggle('gizli', !goster);
+      if (goster) gorunen++;
+    });
+    bosDurum.hidden = gorunen !== 0;
+  }
+
+  function filtreSec(btn){
+    aktifKategori = btn.dataset.kategori;
+    filtreler.forEach(function(f){
+      var secili = f === btn;
+      f.classList.toggle('aktif', secili);
+      f.setAttribute('aria-pressed', secili ? 'true' : 'false');
+    });
+    uygula();
+  }
+
+  arama.addEventListener('input', uygula);
+
+  filtreler.forEach(function(f){
+    f.addEventListener('click', function(){ filtreSec(f); });
+  });
+
+  temizle.addEventListener('click', function(){
+    arama.value = '';
+    for (var i = 0; i < filtreler.length; i++){
+      if (filtreler[i].dataset.kategori === 'hepsi'){ filtreSec(filtreler[i]); break; }
+    }
+    arama.focus();
+  });
+
+  uygula();
+})();
+</script>
+
+</body>
+</html>

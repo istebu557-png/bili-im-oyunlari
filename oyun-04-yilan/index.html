@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yılan, Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:var(--ink); font-family:var(--sans);
+    min-height:100vh; padding:16px;
+  }
+  .topbar{
+    max-width:760px; margin:0 auto 22px; padding:10px 2px;
+    border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    font-family:var(--mono); font-size:12.5px; color:var(--muted);
+  }
+  .topbar a{color:var(--muted); text-decoration:none; transition:color .12s;}
+  .topbar a:hover{color:var(--accent);}
+  main{width:100%; max-width:760px; margin:0 auto;}
+  h1{font-size:1.7rem; font-weight:800; letter-spacing:-0.02em; margin-bottom:6px;}
+  .desc{color:var(--muted); font-size:14px; line-height:1.55; margin-bottom:14px;}
+  .howto{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; margin-bottom:18px;
+    font-size:13px; color:var(--muted); line-height:1.6;
+  }
+  .howto .tag{
+    display:block; font-family:var(--mono); font-size:11px;
+    color:var(--accent); margin-bottom:4px;
+  }
+  .monitor{
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:14px; padding:10px;
+  }
+  .monitor-strip{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--mono); font-size:11px; color:var(--muted);
+    padding:2px 4px 8px;
+  }
+  .led{width:6px; height:6px; border-radius:50%; background:var(--accent);}
+  .screen{
+    background:var(--screen); border-radius:8px; padding:12px;
+    color:var(--screen-text); font-family:var(--mono);
+  }
+  .readout{
+    display:flex; justify-content:space-between; gap:8px;
+    font-size:12px; color:var(--screen-muted); margin-bottom:10px;
+  }
+  .readout b{color:var(--screen-text);}
+  .readout .score-val{color:var(--screen-accent);}
+  .stage{position:relative; width:100%;}
+  canvas{
+    width:100%; height:auto; display:block;
+    background:var(--screen); border-radius:6px;
+    touch-action:none;
+  }
+  .overlay{
+    position:absolute; inset:0; background:rgba(16,24,32,.92);
+    border-radius:6px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:8px; text-align:center;
+  }
+  .overlay .big{font-size:11px; color:var(--screen-muted); letter-spacing:.06em;}
+  .overlay .t{font-size:18px; font-weight:800; color:var(--screen-accent);}
+  .overlay .s{font-size:12.5px; color:var(--screen-muted); line-height:1.5; padding:0 20px;}
+  .hidden{display:none;}
+  .btn{
+    border:none; border-radius:10px; cursor:pointer; font-family:var(--mono);
+    font-size:13px; font-weight:700; padding:10px 16px;
+    transition:background-color .12s, border-color .12s, color .12s;
+  }
+  .btn-primary{background:var(--screen-accent); color:#08271d;}
+  .btn-primary:hover{background:#57e2a4;}
+  .dpad{
+    display:grid; grid-template-columns:repeat(3, 60px);
+    grid-template-rows:repeat(2, 52px); gap:8px; margin-top:12px;
+    justify-content:center;
+  }
+  .dpad button{
+    background:transparent; border:1px solid var(--screen-line);
+    border-radius:10px; color:var(--screen-text);
+    font-size:18px; padding:0; cursor:pointer; font-family:var(--mono);
+    transition:border-color .12s, color .12s, background-color .12s;
+  }
+  .dpad button:hover{border-color:var(--screen-accent);}
+  .dpad button:active{background:var(--screen-accent); color:#08271d; border-color:var(--screen-accent);}
+  .dpad .up{grid-column:2; grid-row:1;}
+  .dpad .left{grid-column:1; grid-row:2;}
+  .dpad .down{grid-column:2; grid-row:2;}
+  .dpad .right{grid-column:3; grid-row:2;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .screen :focus-visible{outline-color:var(--screen-accent);}
+  footer{
+    max-width:760px; margin:26px auto 8px; padding-top:12px;
+    border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:12px;
+  }
+  footer a{color:var(--muted); text-decoration:none; transition:color .12s;}
+  footer a:hover{color:var(--accent);}
+  @media (max-width:480px){
+    h1{font-size:1.45rem;}
+    .dpad{grid-template-columns:repeat(3, 54px); grid-template-rows:repeat(2, 48px);}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="../index.html">← katalog</a>
+    <span>oyun 04 · yılan · refleks</span>
+  </div>
+  <main>
+    <h1>Yılan</h1>
+    <p class="desc">Klasik yılan oyunu. Yemi ye, büyü, duvara ve kendine çarpma. Her yemde oyun biraz hızlanır, dikkatli ol.</p>
+    <div class="howto">
+      <span class="tag">nasıl oynanır</span>
+      Klavyede ok tuşlarını (veya W/A/S/D) ya da alttaki yön butonlarını kullan. Her yem +10 puan. Hız her yemde artar. Duvara veya kendi kuyruğuna çarparsan oyun biter.
+    </div>
+
+    <div class="monitor">
+      <div class="monitor-strip"><span class="led"></span>ekran 04</div>
+      <div class="screen">
+        <div class="readout">
+          <span>skor <b class="score-val" id="score">0</b></span>
+          <span>hız <b id="speed">1</b></span>
+          <span>rekor <b id="best">0</b></span>
+        </div>
+
+        <div class="stage">
+          <canvas id="cv" width="400" height="400" aria-label="Yılan oyun alanı"></canvas>
+          <div class="overlay" id="overlay">
+            <div class="big" id="ovBig">hazır</div>
+            <div class="t" id="ovTitle">Yılan oyunu</div>
+            <div class="s" id="ovText">Başlamak için düğmeye bas, ok tuşlarıyla yönlendir.</div>
+            <button class="btn btn-primary" id="btnStart">başla</button>
+          </div>
+        </div>
+
+        <div class="dpad" aria-label="Dokunmatik yön kontrolleri">
+          <button class="up" data-dir="up" aria-label="Yukarı">^</button>
+          <button class="left" data-dir="left" aria-label="Sol">&lt;</button>
+          <button class="down" data-dir="down" aria-label="Aşağı">v</button>
+          <button class="right" data-dir="right" aria-label="Sağ">&gt;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer><a href="../index.html">← katalog · oyun 04</a></footer>
+
+<script>
+(function(){
+  "use strict";
+  var GRID = 20;            // 20x20 hücre
+  var CELL = 400 / GRID;    // hücre boyutu (piksel)
+  var BASE_MS = 180;        // başlangıç hızı
+  var MIN_MS = 70;          // azami hız
+  var SPEEDUP = 4;          // her yemde kaç ms hızlanma
+
+  var cv = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+  var elScore = document.getElementById("score");
+  var elSpeed = document.getElementById("speed");
+  var elBest = document.getElementById("best");
+  var overlay = document.getElementById("overlay");
+  var ovBig = document.getElementById("ovBig");
+  var ovTitle = document.getElementById("ovTitle");
+  var ovText = document.getElementById("ovText");
+  var btnStart = document.getElementById("btnStart");
+
+  var snake, dir, nextDir, food, score, dead, timerId, msPerStep;
+
+  function loadBest(){
+    try{
+      var v = window.localStorage.getItem("yilan-best");
+      return v ? parseInt(v, 10) : 0;
+    }catch(e){ return 0; }
+  }
+  function saveBest(n){
+    try{ window.localStorage.setItem("yilan-best", String(n)); }catch(e){}
+  }
+  function renderBest(){ elBest.textContent = String(loadBest()); }
+
+  function placeFood(){
+    while(true){
+      var f = {
+        x: Math.floor(Math.random() * GRID),
+        y: Math.floor(Math.random() * GRID)
+      };
+      var onSnake = snake.some(function(s){ return s.x === f.x && s.y === f.y; });
+      if(!onSnake){ food = f; return; }
+    }
+  }
+
+  function reset(){
+    snake = [{x:9,y:10},{x:8,y:10},{x:7,y:10}];
+    dir = {x:1,y:0};
+    nextDir = {x:1,y:0};
+    score = 0;
+    dead = false;
+    msPerStep = BASE_MS;
+    elScore.textContent = "0";
+    elSpeed.textContent = "1";
+    placeFood();
+  }
+
+  function level(){ return Math.floor((BASE_MS - msPerStep) / (SPEEDUP * 2)) + 1; }
+
+  function step(){
+    dir = nextDir;
+    var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+    // duvar çarpması
+    if(head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID){ gameOver(); return; }
+    // kendine çarpma
+    for(var i = 0; i < snake.length; i++){
+      if(snake[i].x === head.x && snake[i].y === head.y){ gameOver(); return; }
+    }
+    snake.unshift(head);
+    if(head.x === food.x && head.y === food.y){
+      score += 10;
+      elScore.textContent = String(score);
+      if(msPerStep - SPEEDUP >= MIN_MS){ msPerStep -= SPEEDUP; }
+      elSpeed.textContent = String(level());
+      placeFood();
+      restartTimer();
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function restartTimer(){
+    if(timerId) clearInterval(timerId);
+    timerId = setInterval(step, msPerStep);
+  }
+
+  function gameOver(){
+    dead = true;
+    if(timerId){ clearInterval(timerId); timerId = null; }
+    var b = loadBest();
+    var isRecord = score > b;
+    if(isRecord){ saveBest(score); }
+    renderBest();
+    ovBig.textContent = "sonuç";
+    ovTitle.textContent = "Oyun bitti.";
+    ovText.textContent = "Skorun: " + score + (isRecord ? ". Yeni rekor." : ". Rekor: " + loadBest());
+    btnStart.textContent = "tekrar oyna";
+    overlay.classList.remove("hidden");
+  }
+
+  function draw(){
+    ctx.fillStyle = "#101820";
+    ctx.fillRect(0, 0, 400, 400);
+    // zemin deseni
+    ctx.strokeStyle = "#1b2530";
+    ctx.lineWidth = 1;
+    for(var g = 1; g < GRID; g++){
+      ctx.beginPath(); ctx.moveTo(g * CELL, 0); ctx.lineTo(g * CELL, 400); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, g * CELL); ctx.lineTo(400, g * CELL); ctx.stroke();
+    }
+    // yem
+    ctx.fillStyle = "#f0a202";
+    ctx.beginPath();
+    ctx.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL / 2 - 4, 0, Math.PI * 2);
+    ctx.fill();
+    // yılan
+    for(var i = snake.length - 1; i >= 0; i--){
+      var s = snake[i];
+      ctx.fillStyle = "#3ddc97";
+      ctx.globalAlpha = i === 0 ? 1 : Math.max(0.45, 1 - i * 0.03);
+      roundRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4, 6);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // gözler
+    var h = snake[0];
+    ctx.fillStyle = "#101820";
+    var ex = h.x * CELL + CELL / 2 + dir.x * 6;
+    var ey = h.y * CELL + CELL / 2 + dir.y * 6;
+    var perpX = dir.y !== 0 ? 6 : 0;
+    var perpY = dir.x !== 0 ? 6 : 0;
+    ctx.beginPath(); ctx.arc(ex - perpX, ey - perpY, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + perpX, ey + perpY, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function roundRect(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function setDir(name){
+    var d;
+    if(name === "up") d = {x:0,y:-1};
+    else if(name === "down") d = {x:0,y:1};
+    else if(name === "left") d = {x:-1,y:0};
+    else d = {x:1,y:0};
+    // ters yöne dönüş engeli
+    if(d.x === -dir.x && d.y === -dir.y) return;
+    nextDir = d;
+  }
+
+  var KEYMAP = {
+    ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right",
+    w:"up", s:"down", a:"left", d:"right",
+    W:"up", S:"down", A:"left", D:"right"
+  };
+  document.addEventListener("keydown", function(ev){
+    var name = KEYMAP[ev.key];
+    if(name){
+      ev.preventDefault();
+      setDir(name);
+    }
+  });
+
+  var dpadBtns = document.querySelectorAll(".dpad button");
+  for(var i = 0; i < dpadBtns.length; i++){
+    (function(btn){
+      btn.addEventListener("click", function(){ setDir(btn.dataset.dir); });
+    })(dpadBtns[i]);
+  }
+
+  // dokunmatik kaydırma
+  var touchStart = null;
+  cv.addEventListener("touchstart", function(ev){
+    if(ev.touches.length === 1){
+      touchStart = {x: ev.touches[0].clientX, y: ev.touches[0].clientY};
+    }
+  }, {passive:true});
+  cv.addEventListener("touchmove", function(ev){
+    if(!touchStart) return;
+    var t = ev.touches[0];
+    var dx = t.clientX - touchStart.x;
+    var dy = t.clientY - touchStart.y;
+    if(Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    if(Math.abs(dx) > Math.abs(dy)){ setDir(dx > 0 ? "right" : "left"); }
+    else { setDir(dy > 0 ? "down" : "up"); }
+    touchStart = {x: t.clientX, y: t.clientY};
+  }, {passive:true});
+
+  btnStart.addEventListener("click", function(){
+    reset();
+    overlay.classList.add("hidden");
+    draw();
+    restartTimer();
+  });
+
+  renderBest();
+  reset();
+  draw();
+})();
+</script>
+</body>
+</html>

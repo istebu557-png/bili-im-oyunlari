@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zihin Yarışı | Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:var(--ink); font-family:var(--sans); min-height:100vh;
+  }
+  .topbar{border-bottom:1px solid var(--line);}
+  .topbar-in{max-width:760px; margin:0 auto; padding:12px 20px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-family:var(--mono); font-size:12.5px;}
+  .topbar a{color:var(--accent); text-decoration:none;}
+  .topbar a:hover{text-decoration:underline;}
+  .topbar .meta{color:var(--muted);}
+  .topbar .cat{border-left:1px solid var(--line); margin-left:8px; padding-left:8px;}
+  .wrap{max-width:760px; margin:0 auto; padding:28px 20px 48px;}
+  h1{font-size:1.7rem; font-weight:800; letter-spacing:-0.02em; color:var(--ink); margin-bottom:6px;}
+  .lead{color:var(--muted); font-size:15px; line-height:1.55; margin-bottom:18px;}
+  .howto{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:22px;}
+  .howto-label{display:block; font-family:var(--mono); font-size:11.5px; color:var(--accent); margin-bottom:6px;}
+  .howto p{font-size:13.5px; color:var(--ink); line-height:1.6;}
+  .monitor{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px;}
+  .monitor-top{display:flex; justify-content:space-between; align-items:center; padding:2px 6px 10px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .led{width:6px; height:6px; border-radius:50%; background:var(--accent);}
+  .screen{background:var(--screen); border-radius:8px; padding:12px; color:var(--screen-text); font-family:var(--mono);}
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .screen :focus-visible{outline-color:var(--screen-accent);}
+  .pagefoot{border-top:1px solid var(--line); margin-top:28px; padding-top:14px; font-family:var(--mono); font-size:12.5px;}
+  .pagefoot a{color:var(--muted); text-decoration:none;}
+  .pagefoot a:hover{color:var(--accent);}
+  .hidden{display:none !important;}
+  .hud{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px;}
+  .stat{border:1px solid var(--screen-line); border-radius:10px; padding:8px 4px; text-align:center;}
+  .stat span{display:block; font-size:10.5px; color:var(--screen-muted); letter-spacing:.04em; margin-bottom:3px;}
+  .stat strong{font-size:18px; color:var(--screen-text); font-weight:700;}
+  .timebar{height:8px; border:1px solid var(--screen-line); border-radius:4px; overflow:hidden; margin-bottom:14px;}
+  .timebar div{height:100%; width:100%; background:var(--screen-accent); transition:width .25s linear;}
+  .question{font-size:26px; text-align:center; padding:16px 8px; font-weight:700; min-height:70px; color:var(--screen-text);}
+  .question small{font-size:12px; color:var(--screen-muted); font-weight:400;}
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .ans{
+    background:transparent; border:1px solid var(--screen-line); color:var(--screen-text);
+    border-radius:10px; padding:12px 8px; font-size:18px; font-weight:700; cursor:pointer;
+    font-family:var(--mono); text-align:center;
+    transition:border-color .12s, color .12s, background-color .12s;
+  }
+  .ans:hover:not(:disabled){border-color:var(--screen-accent); color:var(--screen-accent);}
+  .ans:disabled{cursor:default;}
+  .ans small{display:block; color:var(--screen-muted); font-weight:400; font-size:10px; margin-bottom:2px;}
+  .ans.ok{background:rgba(61,220,151,.14); border-color:var(--screen-accent); color:var(--screen-accent);}
+  .ans.bad{background:rgba(240,162,2,.12); border-color:var(--screen-amber); color:var(--screen-amber);}
+  .feedback{min-height:24px; text-align:center; font-weight:700; margin-top:12px; font-size:13px; color:var(--screen-muted);}
+  .feedback.ok{color:var(--screen-accent);}
+  .feedback.bad{color:var(--screen-amber);}
+  .sbtn{
+    display:block; width:100%; font-family:var(--mono); font-size:14px; font-weight:700;
+    border-radius:10px; padding:12px; cursor:pointer; margin-top:14px;
+    background:var(--screen-accent); border:1px solid var(--screen-accent); color:#08271d;
+    transition:filter .12s;
+  }
+  .sbtn:hover{filter:brightness(1.08);}
+  h2{font-size:16px; color:var(--screen-text); margin-bottom:4px;}
+  .result-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0;}
+  .result-grid .stat strong{font-size:20px;}
+  .rank{text-align:center; font-size:14px; color:var(--screen-accent); font-weight:700; margin-bottom:6px;}
+  @media (max-width:480px){
+    .question{font-size:20px;}
+    .hud{grid-template-columns:repeat(2,1fr);}
+    .ans{font-size:15px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *, *::before, *::after{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a href="../index.html">← katalog</a>
+    <span class="meta">oyun 16 · zihin yarışı <span class="cat">refleks</span></span>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Zihin Yarışı</h1>
+  <p class="lead">Hızlı sorulara karşı yarış: düşün, ama bir o kadar hızlı cevap ver.</p>
+  <div class="howto">
+    <span class="howto-label">nasıl oynanır</span>
+    <p>Ekrana gelen işlemin sonucunu dört seçenekten doğru olanı seç. Fareyle tıkla ya da klavyede 1 ile 4 tuşlarını kullan. Her doğru 10 puan; ardışık doğrular serini büyütür ve en fazla 20 bonus puan getirir. Yanlış cevap seriyi sıfırlar. Her 5 doğru cevapta bir seviye atlarsın, süre 60 saniyedir.</p>
+  </div>
+
+  <div class="monitor">
+    <div class="monitor-top">
+      <span>ekran 16</span>
+      <span class="led" aria-hidden="true"></span>
+    </div>
+    <div class="screen">
+      <section id="playCard">
+        <div class="hud">
+          <div class="stat"><span>Süre</span><strong id="hudTime">60</strong></div>
+          <div class="stat"><span>Puan</span><strong id="hudScore">0</strong></div>
+          <div class="stat"><span>Seri</span><strong id="hudStreak">0</strong></div>
+          <div class="stat"><span>Seviye</span><strong id="hudLevel">1</strong></div>
+        </div>
+        <div class="timebar"><div id="timeFill"></div></div>
+        <div class="question" id="question">Hazır mısın?<br><small>60 saniye, başlat tuşuna bas</small></div>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <button class="sbtn" id="startBtn" type="button">Başlat</button>
+      </section>
+
+      <section id="resultCard" class="hidden">
+        <h2>Süre Doldu!</h2>
+        <div class="rank" id="rankMsg"></div>
+        <div class="result-grid">
+          <div class="stat"><span>Toplam Puan</span><strong id="rScore">0</strong></div>
+          <div class="stat"><span>Doğru</span><strong id="rCorrect">0</strong></div>
+          <div class="stat"><span>Yanlış</span><strong id="rWrong">0</strong></div>
+          <div class="stat"><span>En Uzun Seri</span><strong id="rStreak">0</strong></div>
+          <div class="stat"><span>İsabet</span><strong id="rAcc">0%</strong></div>
+          <div class="stat"><span>Ulaşılan Seviye</span><strong id="rLevel">1</strong></div>
+        </div>
+        <button class="sbtn" id="againBtn" type="button">Tekrar Oyna</button>
+      </section>
+    </div>
+  </div>
+
+  <footer class="pagefoot">
+    <a href="../index.html">← katalog · oyun 16</a>
+  </footer>
+</main>
+<script>
+"use strict";
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var hudTime=$("hudTime"), hudScore=$("hudScore"), hudStreak=$("hudStreak"), hudLevel=$("hudLevel");
+  var timeFill=$("timeFill"), questionEl=$("question"), answersEl=$("answers"), feedbackEl=$("feedback");
+  var startBtn=$("startBtn"), playCard=$("playCard"), resultCard=$("resultCard"), againBtn=$("againBtn");
+  var TOTAL=60;
+  var timeLeft=TOTAL, score=0, streak=0, bestStreak=0, correct=0, wrong=0, level=1;
+  var timerId=null, running=false, locked=false, currentAns=0;
+
+  function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+  function genQuestion(lv){
+    var a,b,c,expr,ans;
+    if(lv<=1){
+      if(Math.random()<0.5){ a=rnd(1,15); b=rnd(1,Math.max(2,20-a)); ans=a+b; expr=a+" + "+b; }
+      else { a=rnd(5,20); b=rnd(1,a); ans=a-b; expr=a+" - "+b; }
+    } else if(lv===2){
+      if(Math.random()<0.6){ a=rnd(2,5); b=rnd(2,9); ans=a*b; expr=a+" × "+b; }
+      else { a=rnd(10,50); b=rnd(1,a); if(Math.random()<0.5){ ans=a+b; expr=a+" + "+b; } else { ans=a-b; expr=a+" - "+b; } }
+    } else if(lv===3){
+      if(Math.random()<0.6){ a=rnd(2,9); b=rnd(2,9); ans=a*b; expr=a+" × "+b; }
+      else { b=rnd(2,9); ans=rnd(2,9); a=b*ans; expr=a+" ÷ "+b; }
+    } else if(lv===4){
+      a=rnd(2,9); b=rnd(2,9); c=rnd(1,20);
+      if(Math.random()<0.5){ ans=a*b+c; expr=a+" × "+b+" + "+c; }
+      else { ans=a*b-c; if(ans<0){ ans=a*b+c; expr=a+" × "+b+" + "+c; } else { expr=a+" × "+b+" - "+c; } }
+    } else {
+      var r=Math.random();
+      if(r<0.3){ a=rnd(10,99); b=rnd(10,99); ans=a+b; expr=a+" + "+b; }
+      else if(r<0.5){ a=rnd(20,99); b=rnd(1,a); ans=a-b; expr=a+" - "+b; }
+      else if(r<0.75){ a=rnd(3,12); b=rnd(3,12); ans=a*b; expr=a+" × "+b; }
+      else if(r<0.9){ b=rnd(3,12); ans=rnd(3,12); a=b*ans; expr=a+" ÷ "+b; }
+      else { a=rnd(2,9); b=rnd(2,9); c=rnd(2,9); ans=a*b+c; expr=a+" × "+b+" + "+c; }
+    }
+    return { expr:expr, ans:ans };
+  }
+
+  function makeOptions(ans){
+    var opts={}, list=[ans], guard=0;
+    opts[ans]=1;
+    while(list.length<4 && guard<200){
+      guard++;
+      var d=ans+rnd(-10,10);
+      if(d<0) d=Math.abs(d)+rnd(0,5);
+      if(!opts[d]){ opts[d]=1; list.push(d); }
+    }
+    while(list.length<4){ var e=ans+list.length*7+3; if(!opts[e]){ opts[e]=1; list.push(e); } }
+    for(var i=list.length-1;i>0;i--){ var j=rnd(0,i); var t=list[i]; list[i]=list[j]; list[j]=t; }
+    return list;
+  }
+
+  function updateHud(){
+    hudTime.textContent=timeLeft;
+    hudScore.textContent=score;
+    hudStreak.textContent=streak;
+    hudLevel.textContent=level;
+    timeFill.style.width=(timeLeft/TOTAL*100)+"%";
+    timeFill.style.background = timeLeft<=10 ? "var(--screen-amber)" : "var(--screen-accent)";
+  }
+
+  function nextQuestion(){
+    var q=genQuestion(level);
+    currentAns=q.ans;
+    questionEl.textContent=q.expr+" = ?";
+    var opts=makeOptions(q.ans);
+    answersEl.innerHTML="";
+    opts.forEach(function(o,idx){
+      var btn=document.createElement("button");
+      btn.type="button";
+      btn.className="ans";
+      btn.dataset.val=String(o);
+      btn.innerHTML="<small>"+(idx+1)+"</small>"+o;
+      btn.addEventListener("click",function(){ answer(idx); });
+      answersEl.appendChild(btn);
+    });
+    locked=false;
+    feedbackEl.textContent="";
+    feedbackEl.className="feedback";
+  }
+
+  function answer(idx){
+    if(!running||locked) return;
+    var buttons=Array.prototype.slice.call(answersEl.querySelectorAll(".ans"));
+    if(idx<0||idx>=buttons.length) return;
+    locked=true;
+    buttons.forEach(function(b){ b.disabled=true; });
+    var chosen=buttons[idx];
+    var val=Number(chosen.dataset.val);
+    if(val===currentAns){
+      chosen.classList.add("ok");
+      streak++; correct++;
+      if(streak>bestStreak) bestStreak=streak;
+      var bonus=Math.min(streak*2,20);
+      var gained=10+bonus;
+      score+=gained;
+      feedbackEl.textContent="Doğru! +"+gained+" puan"+(bonus>0?" (seri bonusu +"+bonus+")":"");
+      feedbackEl.className="feedback ok";
+      level=Math.min(5,1+Math.floor(correct/5));
+    } else {
+      chosen.classList.add("bad");
+      buttons.forEach(function(b){ if(Number(b.dataset.val)===currentAns) b.classList.add("ok"); });
+      streak=0; wrong++;
+      feedbackEl.textContent="Yanlış! Doğru cevap: "+currentAns;
+      feedbackEl.className="feedback bad";
+    }
+    updateHud();
+    setTimeout(function(){ if(running) nextQuestion(); },500);
+  }
+
+  function tick(){
+    timeLeft--;
+    updateHud();
+    if(timeLeft<=0) endGame();
+  }
+
+  function startGame(){
+    if(running) return;
+    score=0; streak=0; bestStreak=0; correct=0; wrong=0; level=1; timeLeft=TOTAL;
+    running=true; locked=false;
+    playCard.classList.remove("hidden");
+    resultCard.classList.add("hidden");
+    startBtn.classList.add("hidden");
+    updateHud();
+    nextQuestion();
+    if(timerId) clearInterval(timerId);
+    timerId=setInterval(tick,1000);
+  }
+
+  function endGame(){
+    if(timerId){ clearInterval(timerId); timerId=null; }
+    running=false;
+    $("rScore").textContent=score;
+    $("rCorrect").textContent=correct;
+    $("rWrong").textContent=wrong;
+    $("rStreak").textContent=bestStreak;
+    var total=correct+wrong;
+    $("rAcc").textContent=(total?Math.round(correct/total*100):0)+"%";
+    $("rLevel").textContent=level;
+    var msg;
+    if(score>=400) msg="Matematik dehası!";
+    else if(score>=250) msg="Harika iş!";
+    else if(score>=120) msg="Güzel deneme!";
+    else msg="Pratige devam!";
+    $("rankMsg").textContent=msg;
+    playCard.classList.add("hidden");
+    resultCard.classList.remove("hidden");
+  }
+
+  startBtn.addEventListener("click",startGame);
+  againBtn.addEventListener("click",startGame);
+
+  document.addEventListener("keydown",function(e){
+    if(!running){
+      if(e.code==="Space"||e.code==="Enter"||e.code==="NumpadEnter"){
+        var t=e.target;
+        if(t&&(t.tagName==="BUTTON"||t.tagName==="A")) return;
+        e.preventDefault();
+        startGame();
+      }
+      return;
+    }
+    if(e.key>="1"&&e.key<="4"){
+      var btns=answersEl.querySelectorAll(".ans");
+      var i=Number(e.key)-1;
+      if(btns[i]) btns[i].click();
+    }
+  });
+})();
+</script>
+</body>
+</html>

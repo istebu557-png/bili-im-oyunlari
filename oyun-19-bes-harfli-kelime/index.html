@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beş Harfli Kelime | Bilişim Dersi Oyunları</title>
+<style>
+  :root{
+    --paper:#0b1117; --surface:#16202a; --ink:#dfe7e3; --muted:#8fa0aa; --line:#2a3540; --grid:rgba(61,220,151,.05);
+    --accent:#3ddc97; --accent-deep:#7ff0bd;
+    --screen:#101820; --screen-line:#2a3540; --screen-text:#dfe7e3; --screen-muted:#8fa0aa; --screen-accent:#3ddc97; --screen-amber:#f0a202;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid) 2px, transparent 2px),
+      linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:var(--ink); font-family:var(--sans); min-height:100vh;
+  }
+  .topbar{border-bottom:1px solid var(--line);}
+  .topbar-in{max-width:760px; margin:0 auto; padding:12px 20px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-family:var(--mono); font-size:12.5px;}
+  .topbar a{color:var(--accent); text-decoration:none;}
+  .topbar a:hover{text-decoration:underline;}
+  .topbar .meta{color:var(--muted);}
+  .topbar .cat{border-left:1px solid var(--line); margin-left:8px; padding-left:8px;}
+  .wrap{max-width:760px; margin:0 auto; padding:28px 20px 48px;}
+  h1{font-size:1.7rem; font-weight:800; letter-spacing:-0.02em; color:var(--ink); margin-bottom:6px;}
+  .lead{color:var(--muted); font-size:15px; line-height:1.55; margin-bottom:18px;}
+  .howto{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:22px;}
+  .howto-label{display:block; font-family:var(--mono); font-size:11.5px; color:var(--accent); margin-bottom:6px;}
+  .howto p{font-size:13.5px; color:var(--ink); line-height:1.6;}
+  .monitor{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px;}
+  .monitor-top{display:flex; justify-content:space-between; align-items:center; padding:2px 6px 10px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .led{width:6px; height:6px; border-radius:50%; background:var(--accent);}
+  .screen{background:var(--screen); border-radius:8px; padding:12px; color:var(--screen-text); font-family:var(--mono);}
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .screen :focus-visible{outline-color:var(--screen-accent);}
+  .pagefoot{border-top:1px solid var(--line); margin-top:28px; padding-top:14px; font-family:var(--mono); font-size:12.5px;}
+  .pagefoot a{color:var(--muted); text-decoration:none;}
+  .pagefoot a:hover{color:var(--accent);}
+  .legend{display:flex; gap:14px; justify-content:center; margin-bottom:14px; font-size:11.5px; color:var(--screen-muted); flex-wrap:wrap;}
+  .legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
+  .msg{
+    text-align:center; min-height:28px; font-weight:700; font-size:13px;
+    margin-bottom:12px; line-height:1.4; color:var(--screen-text);
+  }
+  .msg.ok{color:var(--screen-accent);}
+  .msg.bad{color:var(--screen-amber);}
+  .grid{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; max-width:320px; margin:0 auto 18px;}
+  .cell{
+    aspect-ratio:1/1; border:1px solid var(--screen-line); border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(18px,5.5vw,28px); font-weight:800;
+    background:rgba(223,231,227,.03); color:var(--screen-text);
+  }
+  .cell.filled{border-color:var(--screen-accent); animation:pop .12s;}
+  .cell.ok{background:rgba(61,220,151,.16); border-color:var(--screen-accent); color:var(--screen-accent);}
+  .cell.near{background:rgba(240,162,2,.14); border-color:var(--screen-amber); color:var(--screen-amber);}
+  .cell.off{background:rgba(223,231,227,.03); border-color:var(--screen-line); color:var(--screen-muted);}
+  .cell.flip{animation:flipx .5s;}
+  @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+  @keyframes flipx{0%{transform:scaleY(1)}50%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px)}
+    20%,80%{transform:translateX(4px)}
+    30%,50%,70%{transform:translateX(-6px)}
+    40%,60%{transform:translateX(6px)}
+  }
+  .grid.shake{animation:shake .5s;}
+  .kb{display:flex; flex-direction:column; gap:6px; max-width:520px; margin:0 auto;}
+  .kbrow{display:flex; gap:6px; justify-content:center;}
+  .key{
+    flex:1; min-width:0; background:transparent; border:1px solid var(--screen-line);
+    color:var(--screen-text); border-radius:10px; padding:12px 0;
+    font-size:15px; font-weight:700; cursor:pointer; font-family:var(--mono);
+    transition:border-color .12s, color .12s, background-color .12s;
+  }
+  .key:hover{border-color:var(--screen-accent); color:var(--screen-accent);}
+  .key.wide{flex:1.9; font-size:12px;}
+  .key.ok{background:rgba(61,220,151,.16); border-color:var(--screen-accent); color:var(--screen-accent);}
+  .key.near{background:rgba(240,162,2,.14); border-color:var(--screen-amber); color:var(--screen-amber);}
+  .key.off{background:transparent; border-color:var(--screen-line); color:var(--screen-muted);}
+  .sbtn{
+    display:block; width:100%; font-family:var(--mono); font-size:14px; font-weight:700;
+    border-radius:10px; padding:12px; cursor:pointer; margin-top:16px;
+    background:var(--screen-accent); border:1px solid var(--screen-accent); color:#08271d;
+    transition:filter .12s;
+  }
+  .sbtn:hover{filter:brightness(1.08);}
+  @media (max-width:420px){
+    .key{padding:11px 0; font-size:13px;}
+    .screen{padding:10px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *, *::before, *::after{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a href="../index.html">← katalog</a>
+    <span class="meta">oyun 19 · beş harfli kelime <span class="cat">eğitici</span></span>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Beş Harfli Kelime</h1>
+  <p class="lead">Beş harfli gizli kelimeyi renk ipuçlarıyla tahmin et.</p>
+  <div class="howto">
+    <span class="howto-label">nasıl oynanır</span>
+    <p>Klavyeden ya da ekrandaki tuşlarla beş harfli bir kelime yaz ve Giriş ile doğrula. Yeşil: harf doğru yerde. Amber: harf kelime de var ama başka yerde. Gri: harf kelime de yok. Altı denemede bulamazsan kelime açıklanır. Herhangi beş harf yazabilirsin. Türkçe klavyedeki ı, ğ, ö, ş, ü harfleri desteklenir.</p>
+  </div>
+
+  <div class="monitor">
+    <div class="monitor-top">
+      <span>ekran 19</span>
+      <span class="led" aria-hidden="true"></span>
+    </div>
+    <div class="screen">
+      <div class="legend">
+        <span><i style="background:var(--screen-accent)"></i>doğru yer</span>
+        <span><i style="background:var(--screen-amber)"></i>yanlış yer</span>
+        <span><i style="background:var(--screen-line)"></i>kelime de yok</span>
+      </div>
+      <div class="msg" id="msg" aria-live="polite">Kelimeyi bulmaya hazır mısın?</div>
+      <div class="grid" id="grid" aria-label="Tahmin ızgarası"></div>
+      <div class="kb" id="kb"></div>
+      <button class="sbtn" id="newBtn" type="button">Yeni Kelime</button>
+    </div>
+  </div>
+
+  <footer class="pagefoot">
+    <a href="../index.html">← katalog · oyun 19</a>
+  </footer>
+</main>
+<script>
+"use strict";
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var RAW_WORDS="kalem kitap araba sınıf tahta duvar zemin tavan bahçe çiçek bulut güneş deniz nehir ırmak orman çimen köpek tavuk horoz ördek kartal serçe böcek sinek tohum meyve armut kiraz vişne limon çilek sebze biber soğan havuç kabak marul ekmek ayran reçel şeker pirinç yulaf kahve yemek tabak kaşık çatal bıçak çekiç kilit daire sokak cadde köprü metro vapur tekne uçak roket dünya şehir sınav silgi dergi roman müzik gitar keman davul yeşil siyah beyaz pembe rakam bölme şekil üçgen hacim çevre hafta tatil yatak perde kilim sehpa fırça sabun havlu dişçi macun tıraş makas dikiş kumaş düğme ceket çorap şapka tunik kemer çanta valiz bilet sepet poşet torba paket çorba köfte kebap mantı börek simit pasta helva lokma kıyma sucuk sosis midye hamsi lüfer sazan manda domuz tilki çakal aslan geyik sıçan samur köylü banyo hamam havuz dalga lodos martı şahin doğan";
+  var WORDS=RAW_WORDS.split(" ").filter(function(w){ return w.length===5; });
+  var ROWS=6, COLS=5;
+
+  var gridEl=$("grid"), kbEl=$("kb"), msgEl=$("msg"), newBtn=$("newBtn");
+  var word="", row=0, col=0, over=false, locked=false, round=0;
+  var gridState=[], keyState={};
+
+  function up(ch){ return ch.toLocaleUpperCase("tr-TR"); }
+
+  function setMessage(t,cls){
+    msgEl.textContent=t;
+    msgEl.className="msg"+(cls?" "+cls:"");
+  }
+
+  function buildGrid(){
+    gridEl.innerHTML="";
+    gridState=[];
+    for(var r=0;r<ROWS;r++){
+      var line=[];
+      for(var c=0;c<COLS;c++){
+        var d=document.createElement("div");
+        d.className="cell";
+        d.id="c"+r+"_"+c;
+        gridEl.appendChild(d);
+        line.push("");
+      }
+      gridState.push(line);
+    }
+  }
+
+  function cellEl(r,c){ return document.getElementById("c"+r+"_"+c); }
+
+  function renderGrid(){
+    for(var r=0;r<ROWS;r++){
+      for(var c=0;c<COLS;c++){
+        var el=cellEl(r,c);
+        var ch=gridState[r][c];
+        el.textContent=ch?up(ch):"";
+        el.classList.toggle("filled",!!ch&&r===row&&!over);
+      }
+    }
+  }
+
+  var KB_ROWS=[
+    ["q","w","e","r","t","y","u","i","o","p"],
+    ["a","s","d","f","g","h","j","k","l","ş"],
+    ["z","x","c","v","b","n","m","ö","ç","ı"],
+    ["ğ","ü","ENTER","SİL"]
+  ];
+
+  function buildKeyboard(){
+    kbEl.innerHTML="";
+    KB_ROWS.forEach(function(rowKeys){
+      var r=document.createElement("div");
+      r.className="kbrow";
+      rowKeys.forEach(function(k){
+        var b=document.createElement("button");
+        b.type="button";
+        b.className="key"+(k==="ENTER"||k==="SİL"?" wide":"");
+        b.textContent=k==="ENTER"?"Giriş":(k==="SİL"?"Sil":up(k));
+        b.dataset.k=k;
+        b.addEventListener("click",function(){ handleKey(k); });
+        r.appendChild(b);
+      });
+      kbEl.appendChild(r);
+    });
+  }
+
+  function renderKeyboard(){
+    var keys=kbEl.querySelectorAll(".key");
+    for(var i=0;i<keys.length;i++){
+      var k=keys[i].dataset.k;
+      keys[i].classList.remove("ok","near","off");
+      if(k.length===1&&keyState[k]) keys[i].classList.add(keyState[k]);
+    }
+  }
+
+  function evaluate(guess,target){
+    var res=[], i;
+    for(i=0;i<COLS;i++) res.push("off");
+    var tArr=target.split(""), gArr=guess.split(""), remaining={};
+    for(i=0;i<COLS;i++){
+      if(gArr[i]===tArr[i]){ res[i]="ok"; tArr[i]=null; }
+    }
+    for(i=0;i<COLS;i++){
+      if(tArr[i]!==null&&tArr[i]!==undefined){
+        remaining[tArr[i]]=(remaining[tArr[i]]||0)+1;
+      }
+    }
+    for(i=0;i<COLS;i++){
+      if(res[i]==="ok") continue;
+      var g=gArr[i];
+      if(remaining[g]>0){ res[i]="near"; remaining[g]--; }
+    }
+    return res;
+  }
+
+  function handleKey(k){
+    if(over||locked) return;
+    if(k==="ENTER"){ onSubmit(); return; }
+    if(k==="SİL"){ onBackspace(); return; }
+    onKey(k);
+  }
+
+  function onKey(ch){
+    if(col>=COLS) return;
+    gridState[row][col]=ch;
+    col++;
+    renderGrid();
+  }
+
+  function onBackspace(){
+    if(col>0){
+      col--;
+      gridState[row][col]="";
+      renderGrid();
+    }
+  }
+
+  function onSubmit(){
+    if(col<COLS){
+      gridEl.classList.remove("shake");
+      void gridEl.offsetWidth;
+      gridEl.classList.add("shake");
+      setMessage("Önce 5 harf yaz!");
+      return;
+    }
+    var guess=gridState[row].join("");
+    revealRow(row,guess);
+  }
+
+  function revealRow(r,guess){
+    locked=true;
+    var myRound=round;
+    var res=evaluate(guess,word);
+    var rank={off:0,near:1,ok:2};
+    res.forEach(function(st,i){
+      setTimeout(function(){
+        if(myRound!==round) return;
+        var el=cellEl(r,i);
+        el.classList.remove("filled");
+        el.classList.add(st,"flip");
+        var ch=guess[i];
+        if(!keyState[ch]||rank[st]>rank[keyState[ch]]){
+          keyState[ch]=st;
+          renderKeyboard();
+        }
+        if(i===COLS-1){
+          locked=false;
+          if(guess===word){ win(); }
+          else if(r===ROWS-1){ lose(); }
+          else {
+            row=r+1; col=0;
+            renderGrid();
+            setMessage((ROWS-1-r)+" denemen kaldı. Devam!");
+          }
+        }
+      }, i*280);
+    });
+  }
+
+  function win(){
+    over=true;
+    setMessage("Tebrikler! '"+up(word)+"' kelimesini buldun!", "ok");
+    renderGrid();
+  }
+
+  function lose(){
+    over=true;
+    setMessage("Bu turu kaybettin. Kelime şuydu: "+up(word), "bad");
+    renderGrid();
+  }
+
+  function newGame(){
+    round++;
+    word=WORDS[Math.floor(Math.random()*WORDS.length)];
+    row=0; col=0; over=false; locked=false;
+    keyState={};
+    buildGrid();
+    buildKeyboard();
+    renderGrid();
+    renderKeyboard();
+    setMessage("6 denemede kelimeyi bul! İlk tahminini yaz.");
+  }
+
+  newBtn.addEventListener("click",newGame);
+
+  document.addEventListener("keydown",function(e){
+    if(over||locked) return;
+    var t=e.target;
+    if(t&&t.tagName==="BUTTON"&&e.key==="Enter") return;
+    if(e.key==="Enter"){ e.preventDefault(); onSubmit(); return; }
+    if(e.key==="Backspace"){ e.preventDefault(); onBackspace(); return; }
+    if(e.key.length===1){
+      var c=e.key.toLocaleLowerCase("tr-TR");
+      if(/^[a-zçğıöşü]$/.test(c)){
+        e.preventDefault();
+        onKey(c);
+      }
+    }
+  });
+
+  newGame();
+})();
+</script>
+</body>
+</html>
