@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ralli 3D</title>
+<style>
+  /* ========================================================================
+   * Ralli 3D — sayfa teması (koyu: #0b1117 zemin, #3ddc97 vurgu, monospace)
+   * ======================================================================== */
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0b1117;
+    color: #dfe7e3;
+    font-family: "Courier New", Courier, monospace;
+    height: 100%;
+    overflow: hidden;
+  }
+  a {
+    color: #3ddc97;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .katalog {
+    display: block;
+    padding: 10px 16px;
+    border-bottom: 1px solid #3ddc97;
+    font-size: 0.95rem;
+  }
+  h1 {
+    margin: 0;
+    padding: 12px 16px;
+    font-size: 1.6rem;
+    color: #3ddc97;
+    letter-spacing: 0.1em;
+    border-bottom: 1px solid #222;
+  }
+  #oyun {
+    max-width: 960px;
+    aspect-ratio: 16 / 9;
+    margin: 20px auto;
+    position: relative;
+    background: #0b1117;
+    overflow: hidden;
+  }
+  #oyun canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    display: block;
+  }
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .hud-item {
+    background: rgba(11, 17, 23, 0.75);
+    padding: 6px 12px;
+    border: 1px solid #3ddc97;
+    border-radius: 4px;
+    color: #3ddc97;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 17, 23, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  .overlay.hidden {
+    display: none !important;
+  }
+  .overlay h2 {
+    color: #3ddc97;
+    font-size: 2rem;
+    margin: 0 0 24px 0;
+    letter-spacing: 0.1em;
+  }
+  .btn {
+    background: #3ddc97;
+    color: #0b1117;
+    border: none;
+    padding: 12px 28px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .btn:hover {
+    background: #2fb87a;
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+</style>
+</head>
+<body>
+
+  <a href="../index.html" class="katalog">← Kataloga dön</a>
+
+  <h1>Ralli 3D</h1>
+
+  <div id="oyun">
+    <div id="hud">
+      <div class="hud-item" id="hud-hiz">Hız: 0 km/h</div>
+      <div class="hud-item" id="hud-sure">Süre: 0.0 s</div>
+      <div class="hud-item" id="hud-checkpoint">Checkpoint: 0/8</div>
+    </div>
+
+    <div id="overlay-baslangic" class="overlay">
+      <h2>Ralli 3D</h2>
+      <button class="btn" id="btn-basla">Başlamak için tıkla</button>
+    </div>
+
+    <div id="overlay-bitis" class="overlay hidden">
+      <h2>Oyun Bitti</h2>
+      <button class="btn" id="btn-yeniden">Yeniden Başla</button>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="models.js"></script>
+  <script src="map.js"></script>
+  <script src="renk.js"></script>
+  <script src="engine.js"></script>
+  <script>
+    // ========================================================================
+    // Entegrasyon betiği — index.html (@entegrasyon)
+    // HUD bağlama, başlangıç/bitiş overlay'i, renk arayüzü entegrasyonu.
+    // Türkçe yorumlar.
+    // ========================================================================
+    (function () {
+      "use strict";
+
+      var oyunEl = document.getElementById("oyun");
+      var hudHiz = document.getElementById("hud-hiz");
+      var hudSure = document.getElementById("hud-sure");
+      var hudCheckpoint = document.getElementById("hud-checkpoint");
+      var overlayBaslangic = document.getElementById("overlay-baslangic");
+      var overlayBitis = document.getElementById("overlay-bitis");
+      var btnBasla = document.getElementById("btn-basla");
+      var btnYeniden = document.getElementById("btn-yeniden");
+
+      // RalliEngine.hud fonksiyonlarını HUD elemanlarına bağla
+      window.RalliEngine.hud.hizGoster = function (v) {
+        hudHiz.textContent = "Hız: " + Math.round(v) + " km/h";
+      };
+      window.RalliEngine.hud.sureGoster = function (s) {
+        hudSure.textContent = "Süre: " + s.toFixed(1) + " s";
+      };
+      window.RalliEngine.hud.checkpointGoster = function (a, b) {
+        hudCheckpoint.textContent = "Checkpoint: " + a + "/" + b;
+      };
+
+      var seciliRenk = null; // En son secilen renk (arayuz varsayilani da buraya kaydeder)
+
+      // Renk arayüzü callback'i: RalliRenk.arayuz(onSec) için
+      // onSec içinde RalliEngine.arabayiBoya(renkObj) varsa onu,
+      // yoksa window.RalliEngine && RalliEngine.renkUygula varsa onu çağır
+      function onSec(renkObj) {
+        seciliRenk = renkObj; // Secimi sakla (init'ten once gelse bile)
+        if (
+          window.RalliEngine &&
+          typeof window.RalliEngine.arabayiBoya === "function"
+        ) {
+          window.RalliEngine.arabayiBoya(renkObj);
+        } else if (
+          window.RalliEngine &&
+          typeof window.RalliEngine.renkUygula === "function"
+        ) {
+          window.RalliEngine.renkUygula(renkObj);
+        }
+      }
+
+      RalliRenk.arayuz(onSec);
+
+      btnBasla.addEventListener("click", function () {
+        overlayBaslangic.classList.add("hidden");
+        RalliEngine.init(oyunEl);
+        // Araba olusturuldu; init'ten once no-op olan rengi yeniden uygula
+        if (seciliRenk && window.RalliEngine && typeof window.RalliEngine.arabayiBoya === "function") {
+          window.RalliEngine.arabayiBoya(seciliRenk);
+        }
+      });
+
+      btnYeniden.addEventListener("click", function () {
+        overlayBitis.classList.add("hidden");
+        overlayBaslangic.classList.remove("hidden");
+      });
+    })();
+  </script>
+</body>
+</html>
