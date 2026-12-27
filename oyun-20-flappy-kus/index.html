@@ -97,12 +97,12 @@
   var cv=document.getElementById("game"), ctx=cv.getContext("2d");
   var scoreHud=document.getElementById("scoreHud"), bestHud=document.getElementById("bestHud");
   var W=cv.width, H=cv.height, GROUND=46;
-  var GRAV=0.45, FLAP=-7.6;
-  var PIPE_W=68, SPACING=225;
+  var GRAV=0.38, FLAP=-7.0;
+  var PIPE_W=68, SPACING=265;
 
   var bird={x:110, y:H/2, vy:0, r:13};
   var pipes=[], score=0, best=0, state="ready", frame=0;
-  var speed=2.4, gap=165;
+  var speed=2.0, gap=195;
   var stars=[];
   var i;
   for(i=0;i<42;i++){
@@ -127,7 +127,7 @@
 
   function reset(){
     bird.y=H/2; bird.vy=0;
-    score=0; speed=2.4; gap=165;
+    score=0; speed=2.0; gap=195;
     pipes=[{x:W+140, gapY:randGap(), gap:gap, passed:false}];
     frame=0;
     updateHud();
@@ -170,8 +170,8 @@
     bird.y+=bird.vy;
     if(bird.y<bird.r){ bird.y=bird.r; bird.vy=0; }
 
-    speed=2.4+Math.min(score*0.03,1.2);
-    gap=Math.max(148,165-score);
+    speed=2.0+Math.min(score*0.025,0.9);
+    gap=Math.max(172,195-score*0.6);
 
     var p;
     for(var k=0;k<pipes.length;k++){ pipes[k].x-=speed; }
